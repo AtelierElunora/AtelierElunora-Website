@@ -17,8 +17,8 @@ struct GuestWorkspaceView: View {
                 if let message = verification.error { Text(message).foregroundStyle(.red).font(.footnote) }
                 Button(working ? "Connecting…" : "Connect and choose my pack") { Task { await connect() } }
                     .buttonStyle(CustomerPrimaryButtonStyle()).disabled(working || verification.loading || commerce.busy)
-                Button("Reload security check") { verification.webView.reload() }.disabled(working)
-                Button("Sign in instead") { login = true }.disabled(working)
+                Button("Reload security check") { verification.webView.reload() }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(working)
+                Button("Sign in instead") { login = true }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(working)
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             }.padding(24) }.background(ivory).navigationTitle("Private workspace")
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(working) } }

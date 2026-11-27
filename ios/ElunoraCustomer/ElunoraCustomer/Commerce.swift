@@ -27,7 +27,7 @@ struct MagnetPack: Codable, Identifiable, Equatable {
     var id: String { variant }
     var price: String { (Double(cents)/100).formatted(.currency(code: "USD")) }
 }
-struct PackPricing: Decodable { var packs: [MagnetPack]; var enabled: Bool; var currency: String }
+struct PackPricing: Decodable { var packs: [MagnetPack]; var enabled: Bool; var currency: String; var verification: Bool? }
 struct CheckoutReceipt: Codable, Identifiable {
     var checkoutUrl: String; var reference: String
     var id: String { reference }
@@ -35,7 +35,8 @@ struct CheckoutReceipt: Codable, Identifiable {
     var eventId: String?
     var draft: OrderDraft?
     var localPhotos: Bool?
-    enum CodingKeys: String, CodingKey { case checkoutUrl, reference, date, eventId, draft, localPhotos }
+    var checkoutCompletion: CheckoutCompletion?
+    enum CodingKeys: String, CodingKey { case checkoutUrl, reference, date, eventId, draft, localPhotos, checkoutCompletion }
     init(checkoutUrl: String, reference: String) { self.checkoutUrl = checkoutUrl; self.reference = reference }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -45,6 +46,7 @@ struct CheckoutReceipt: Codable, Identifiable {
         eventId = try values.decodeIfPresent(String.self, forKey: .eventId)
         draft = try values.decodeIfPresent(OrderDraft.self, forKey: .draft)
         localPhotos = try values.decodeIfPresent(Bool.self, forKey: .localPhotos)
+        checkoutCompletion = try values.decodeIfPresent(CheckoutCompletion.self, forKey: .checkoutCompletion)
     }
 }
 struct AssignedGallery: Decodable, Identifiable, Sendable {
@@ -52,11 +54,12 @@ struct AssignedGallery: Decodable, Identifiable, Sendable {
     let name: String
     let event_date: String?
     let is_sample: Bool?
+    var booking_available: Bool? = nil
 }
 struct GalleryPhoto: Decodable, Identifiable, Sendable { let id: String; let filename: String; let hasOriginal: Bool? }
 struct GalleryListReply: Decodable { let events: [AssignedGallery] }
 struct GalleryDetailReply: Decodable, Sendable { let event: AssignedGallery; let photos: [GalleryPhoto]; let expiresAt: String? }
-private struct SelectionItem: Decodable { var photoId: String; var quantity: Int; var x: Double; var y: Double; var zoom: Double }
+private struct SelectionItem: Decodable { var photoId: String; var quantity: Int; var x: Double; var y: Double; var zoom: Double; var border: MagnetBorder? }
 private struct SelectionState: Decodable { var revision: Int; var items: [SelectionItem]? }
 private struct Studio: Decodable { var link: String; var eventId: String }
 private struct Reservation: Decodable { var photoId: String; var uploadUrl: String?; var ready: Bool? }
@@ -116,13 +119,15 @@ private enum SecureConnection {
     private var attempt: CheckoutAttempt?
     private var attempts: [String: CheckoutAttempt] = [:]
     private var refreshTask: Task<CustomerSession, Error>?
+    var azureAuth: AzureSignInModel?
+    var isAzure: Bool { azureAuth != nil }
     private let base: URL
     private let apiSession: URLSession
     private let fileTransfers: any CustomerFileTransfers
     private let restoresSavedSession: Bool
     private let connectionStore: (any CustomerConnectionStorage)?
     private var historyURL: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("checkout-history.json") }
-    init(base: URL = URL(string: "https://gefdlubvqymyxrguhtnc.supabase.co/functions/v1/gallery-api/")!, network: URLSession = .shared, restoresSavedSession: Bool = true, fileTransfers: (any CustomerFileTransfers)? = nil, connectionStore: (any CustomerConnectionStorage)? = nil) {
+    init(base: URL = URL(string: "https://api-elunora-production-nvo32m3ban2cc.azurewebsites.net/api/")!, network: URLSession = .shared, restoresSavedSession: Bool = true, fileTransfers: (any CustomerFileTransfers)? = nil, connectionStore: (any CustomerConnectionStorage)? = nil) {
         self.base = base; self.apiSession = network; self.restoresSavedSession = restoresSavedSession; self.fileTransfers = fileTransfers ?? BackgroundTransfers.shared
         self.connectionStore = connectionStore ?? (restoresSavedSession ? KeychainCustomerConnection() : nil)
         if let data = self.connectionStore?.read(), let saved = try? JSONDecoder().decode(Connection.self, from: data) { session = saved.auth; workspace = saved.workspace; uploads = saved.uploads; attempt = saved.attempt; galleryOrders = saved.galleryOrders ?? [:]; attempts = saved.checkoutAttempts ?? [:]; favorites = saved.favorites ?? [:]; pendingCheckout = saved.pendingCheckout }
@@ -130,7 +135,8 @@ private enum SecureConnection {
     }
     private func persist() throws {
         guard let connectionStore, let session else { return }
-        try connectionStore.write(JSONEncoder().encode(Connection(auth: session, workspace: workspace, uploads: uploads, attempt: attempt, galleryOrders: galleryOrders, checkoutAttempts: attempts, favorites: favorites, pendingCheckout: pendingCheckout)))
+        var savedAuth = session; if isAzure { savedAuth.access_token = "" }
+        try connectionStore.write(JSONEncoder().encode(Connection(auth: savedAuth, workspace: workspace, uploads: uploads, attempt: attempt, galleryOrders: galleryOrders, checkoutAttempts: attempts, favorites: favorites, pendingCheckout: pendingCheckout)))
     }
     private func raw<T: Decodable>(_ path: String, body: [String: Any]?, token: String?, as type: T.Type) async throws -> T {
         let parts = path.split(separator: "?", maxSplits: 1).map(String.init)
@@ -154,7 +160,24 @@ private enum SecureConnection {
         }
         return try JSONDecoder().decode(T.self, from: data)
     }
+    func useAzureAccount() async {
+        guard let auth = azureAuth else { return }
+        let identity = auth.accountID?.uuidString
+        if identity != session?.refresh_token {
+            await stopCheckoutTransfers(); workspace = nil; uploads = [:]; pricing = nil; attempt = nil; attempts = [:]; galleryOrders = [:]; favorites = [:]; pendingCheckout = nil; clearPreviews(); clearHistory(); authGeneration = UUID()
+        }
+        guard let identity, let email = auth.email else { session = nil; accessRole = .unverified; return }
+        // Token acquisition stays in MSAL. This session is an in-memory presentation
+        // bridge for the original views, never a fabricated Azure access token.
+        session = CustomerSession(access_token: "", refresh_token: identity, expires_at: 0, email: email)
+        accessRole = auth.boothEnabled ? .owner : .customer
+    }
     private func renew() async throws {
+        if let auth = azureAuth {
+            guard auth.accountID?.uuidString == session?.refresh_token else { throw CustomerError(message: "Sign in to your Azure account first.") }
+            session?.access_token = try await auth.accessToken()
+            return
+        }
         guard let current = session else { throw CustomerError(message: "Connect your private workspace first.") }
         let generation = authGeneration
         guard current.expires_at < Date().timeIntervalSince1970 + 90 else { return }
@@ -171,6 +194,7 @@ private enum SecureConnection {
         return result
     }
     func accept(_ candidate: CustomerSession) async throws {
+        guard !isAzure else { throw CustomerError(message: "Use the app’s Azure sign-in. Website sessions cannot connect to this build.") }
         guard !busy, candidate.access_token.count < 8192, !candidate.access_token.isEmpty, !candidate.refresh_token.isEmpty, candidate.refresh_token.count < 2049 else { throw CustomerError(message: "Finish the website security check or sign in first.") }
         let identity: Identity = try await raw("session", body: nil, token: candidate.access_token, as: Identity.self)
 
@@ -183,6 +207,35 @@ private enum SecureConnection {
         accessRole = AppAccessRole.verified(owner: identity.owner, aal: identity.aal)
         roleError = nil; customerPreview = false
     }
+    func nativeProductCatalog() async throws -> NativeShopCatalog {
+        try await raw("native-shop/catalog", body: nil, token: nil, as: NativeShopCatalog.self)
+    }
+    func prepareDeferredProduct(product: String, variant: String, reference: UUID) async throws -> NativeShopCheckout {
+        try await call("native-shop/deferred-checkouts", ["version": 1, "product": product, "variant": variant, "reference": reference.uuidString, "consent": true], as: NativeShopCheckout.self)
+    }
+    func prepareNativeProduct(_ body: [String: Any]) async throws -> NativeShopCheckout {
+        do { return try await call("native-shop/checkouts", body, as: NativeShopCheckout.self) }
+        catch let error as CustomerError where error.status == 404 || error.status == 503 {
+            throw CustomerError(message: "Ordering is temporarily unavailable. Your design is saved on this device; please try again shortly.", status: error.status)
+        }
+    }
+    func loadPackPricing() async throws {
+        guard isAzure else { try await connectWorkspace(); return }
+        let generation = authGeneration
+        var remote: PackPricing = try await raw("magnet-packs", body: nil, token: nil, as: PackPricing.self)
+        guard generation == authGeneration else { throw CancellationError() }
+        guard remote.currency == "USD", !remote.packs.isEmpty else { throw CustomerError(message: "Pack prices are unavailable. Please retry.") }
+        remote.enabled = false; remote.verification = false
+        pricing = remote
+        if session != nil {
+            struct Access: Decodable { let enabled: Bool; let verification: Bool }
+            let access: Access = try await call("customer/checkout-access", as: Access.self)
+            guard generation == authGeneration else { throw CancellationError() }
+            remote.enabled = access.enabled; remote.verification = access.verification
+            pricing = remote
+        }
+    }
+
     func connectWorkspace() async throws {
         guard !busy else { return }; busy = true; defer { busy = false; progress = "" }
         try await prepareWorkspace()
@@ -212,7 +265,8 @@ private enum SecureConnection {
         }
         guard let workspace else { throw CustomerError(message: "Could not open your workspace.") }
         let _: EmptyReply = try await call("experience", ["action": "claim", "session": workspace.session], as: EmptyReply.self)
-        let remote: PackPricing = try await call("events/\(workspace.eventId)/pricing?variant=52214866018592", as: PackPricing.self)
+        let pricingPath = "events/\(workspace.eventId)/pricing" + (isAzure ? "" : "?variant=52214866018592")
+        let remote: PackPricing = try await call(pricingPath, as: PackPricing.self)
         guard remote.currency == "USD", !remote.packs.isEmpty else { throw CustomerError(message: "Magnet pricing is unavailable. Please retry.") }
         pricing = remote
     }
@@ -257,9 +311,10 @@ private enum SecureConnection {
                 let reservation: Reservation = try await call("experience", ["action": "reserve", "session": workspace.session, "requestId": receipt.requestId, "filename": receipt.filename, "mime": "image/jpeg", "bytes": size], as: Reservation.self)
                 receipt.reservedPhotoId = reservation.photoId; uploads[photo.id] = receipt; try persist()
                 if reservation.ready != true {
-                    guard let address = reservation.uploadUrl, let url = URL(string: address), url.scheme == "https", url.host == base.host,
-                          url.path.hasPrefix("/storage/v1/object/upload/sign/gallery-originals/") else { throw CustomerError(message: "Could not verify the private upload address.") }
+                    guard let address = reservation.uploadUrl, let url = URL(string: address), url.scheme == "https", url.host == base.host, url.user == nil, url.password == nil, url.port == nil, url.fragment == nil,
+                          (isAzure ? url.path == "/api/uploads/" + receipt.requestId : url.path.hasPrefix("/storage/v1/object/upload/sign/gallery-originals/")) else { throw CustomerError(message: "Could not verify the private upload address.") }
                     var put = URLRequest(url: url); put.httpMethod = "PUT"; put.timeoutInterval = 120; put.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+                    if isAzure { try await renew(); put.setValue("Bearer " + (session?.access_token ?? ""), forHTTPHeaderField: "Authorization") }
                     activeCheckoutTransfer = transferID
                     let status = try await fileTransfers.upload(id: transferID, request: put, file: staged)
                     guard (200..<300).contains(status) || status == 409 else { throw CustomerError(message: "Photo upload interrupted. Retry to resume your saved selection.") }
@@ -270,7 +325,7 @@ private enum SecureConnection {
                 fileTransfers.acknowledge(transferID); activeCheckoutTransfer = nil
             }
             guard let id = receipt.photoId else { throw CustomerError(message: "Could not confirm the uploaded photo.") }
-            selection.append(["photoId": id, "quantity": draft.quantity, "x": draft.x, "y": draft.y, "zoom": draft.zoom])
+            selection.append(try draft.selectionPayload(photoID:id))
         }
         var receipt = try await finishSelection(eventId: workspace.eventId, selection: selection, pack: pack, orderId: orderId)
         receipt.eventId = workspace.eventId; receipt.draft = OrderDraft(orderId: orderId, count: pack.count, items: entries, consent: false); receipt.localPhotos = true
@@ -304,11 +359,17 @@ private enum SecureConnection {
         let fingerprint = SHA256.hash(data: fingerprintData).map { String(format: "%02x", $0) }.joined()
         let matches = previous.items?.count == selection.count && (previous.items ?? []).enumerated().allSatisfy { index, item in
             let expected = selection[index]
-            return item.photoId == (expected["photoId"] as? String) && item.quantity == (expected["quantity"] as? Int) && item.x == (expected["x"] as? Double) && item.y == (expected["y"] as? Double) && item.zoom == (expected["zoom"] as? Double)
+            return item.photoId == (expected["photoId"] as? String) && item.quantity == (expected["quantity"] as? Int) && item.x == (expected["x"] as? Double) && item.y == (expected["y"] as? Double) && item.zoom == (expected["zoom"] as? Double) && ((try? item.border?.payload()) as NSDictionary?) == (expected["border"] as? NSDictionary)
         }
         let revision: Int
         if let attempt, attempt.fingerprint == fingerprint, attempt.revision == previous.revision, matches {
-            if let receipt = attempt.receipt { return receipt }
+            if let receipt = attempt.receipt {
+                guard receipt.checkoutCompletion == nil,
+                      !checkouts.contains(where: { $0.reference == receipt.reference && $0.checkoutCompletion != nil }) else {
+                    throw CustomerError(message: "This checkout is complete. Check order status or start a new order.")
+                }
+                return receipt
+            }
             revision = previous.revision
         }
         else {
@@ -354,14 +415,14 @@ private enum SecureConnection {
         try await call("events/\(eventId)/pricing", as: PackPricing.self)
     }
     func checkoutGallery(eventId: String, draft: OrderDraft, pack: MagnetPack) async throws -> CheckoutReceipt {
-        guard !busy, draft.consent, !draft.items.isEmpty, draft.items.count <= 50,
+        guard !busy, draft.checkoutCompletion == nil, draft.consent, !draft.items.isEmpty, draft.items.count <= 50,
               Set(draft.items.map(\.id)).count == draft.items.count,
               draft.items.reduce(0, { $0 + $1.quantity }) == pack.count,
               draft.items.allSatisfy({ UUID(uuidString: $0.id) != nil && (1...12).contains($0.quantity) && (0...100).contains($0.x) && (0...100).contains($0.y) && (1...3).contains($0.zoom) }) else { throw CustomerError(message: "Review your selection and choose exactly \(pack.count) magnets.") }
         busy = true; defer { busy = false; progress = "" }
         let prices = try await galleryPricing(eventId)
         guard prices.enabled, prices.packs.contains(pack) else { throw CustomerError(message: "Pricing or availability changed. Refresh the packs.") }
-        let selection: [[String: Any]] = draft.items.map { ["photoId": $0.id, "quantity": $0.quantity, "x": $0.x, "y": $0.y, "zoom": $0.zoom] }
+        let selection: [[String: Any]] = try draft.items.map { try $0.selectionPayload() }
         var receipt = try await finishSelection(eventId: eventId, selection: selection, pack: pack, orderId: draft.orderId)
         receipt.eventId = eventId; receipt.draft = draft; receipt.draft?.consent = false; receipt.localPhotos = false
         saveReceipt(receipt)
@@ -411,10 +472,32 @@ private enum SecureConnection {
         return image
     }
     private func saveReceipt(_ receipt: CheckoutReceipt) {
+        var receipt = receipt
+        if let completed = checkouts.first(where: { $0.reference == receipt.reference })?.checkoutCompletion {
+            receipt.checkoutCompletion = completed
+        }
         checkouts.removeAll { $0.reference == receipt.reference }; checkouts.insert(receipt, at: 0)
         guard restoresSavedSession else { return }
         do { try JSONEncoder().encode(Array(checkouts.prefix(30))).write(to: historyURL, options: [.atomic, .completeFileProtection]) }
         catch { message = "Could not save checkout history. Your selection is still saved securely." }
+    }
+    func completeCheckout(_ receipt: CheckoutReceipt, imageStore: PhotoStore? = nil) {
+        var completed = checkouts.first { $0.reference == receipt.reference } ?? receipt
+        completed.checkoutCompletion = completed.checkoutCompletion ?? CheckoutCompletion(reference: receipt.reference)
+        completed.draft?.finishCheckout(reference: receipt.reference)
+        saveReceipt(completed)
+        if completed.localPhotos == true, let imageStore, imageStore.order.orderId == completed.draft?.orderId {
+            imageStore.order.finishCheckout(reference: receipt.reference)
+        }
+        if completed.localPhotos == false, let event = completed.eventId,
+           var draft = galleryOrders[event], draft.orderId == completed.draft?.orderId {
+            draft.finishCheckout(reference: receipt.reference); galleryOrders[event] = draft
+        }
+        if attempt?.receipt?.reference == receipt.reference { attempt?.receipt = completed }
+        for event in Array(attempts.keys) where attempts[event]?.receipt?.reference == receipt.reference {
+            attempts[event]?.receipt = completed
+        }
+        do { try persist() } catch { message = "Could not save checkout completion. Keep this screen open and try again." }
     }
     func isFavorite(_ id: String, eventId: String) -> Bool { favorites[eventId]?.contains(id) == true }
     func toggleFavorite(_ id: String, eventId: String) {
@@ -450,6 +533,7 @@ private enum SecureConnection {
     private func clearHistory() { checkouts = []; if restoresSavedSession { try? FileManager.default.removeItem(at: historyURL) } }
     func signOut() async throws {
         guard !busy else { return }
+        if let auth = azureAuth { await auth.signOutOwner(); await useAzureAccount(); return }
         do {
             try await renew()
             if let session { let _: EmptyReply = try await raw("logout", body: ["refresh_token": session.refresh_token], token: session.access_token, as: EmptyReply.self) }
@@ -508,5 +592,39 @@ extension CommerceModel {
         guard UUID(uuidString: eventID) != nil else { throw CustomerError(message: "Select a valid event.") }
         try await requireOwner()
         return try await call("owner/station/" + eventID, ["action": "create", "purpose": "capture"], as: OwnerStationReply.self)
+    }
+}
+
+extension CommerceModel {
+    func claimBoothPhoto(_ token: String) async throws -> BoothClaimReply {
+        try await call("customer/booth/claim", ["token": token], as: BoothClaimReply.self)
+    }
+    func loadBoothPhotos() async throws -> BoothPhotosReply {
+        try await call("customer/booth/photos", as: BoothPhotosReply.self)
+    }
+
+    func boothPhotoData(_ id: String, original: Bool = false) async throws -> Data {
+        guard UUID(uuidString: id) != nil else { throw CustomerError(message: "Photo unavailable.") }
+        let generation = authGeneration
+        try await renew()
+        var request = URLRequest(url: base.appendingPathComponent("customer/booth/photos/\(id)/\(original ? "original" : "preview")"))
+        request.setValue("1", forHTTPHeaderField: "X-Elunora-Request")
+        request.setValue("https://www.atelierelunora.com", forHTTPHeaderField: "Origin")
+        request.setValue("Bearer \(session?.access_token ?? "")", forHTTPHeaderField: "Authorization")
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        let configuration = URLSessionConfiguration.ephemeral; configuration.httpShouldSetCookies = false
+        let taskSession = URLSession(configuration: configuration); defer { taskSession.finishTasksAndInvalidate() }
+        let (data, response) = try await taskSession.data(for: request)
+        try Task.checkCancellation()
+        guard generation == authGeneration else { throw CancellationError() }
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200, http.mimeType == "image/jpeg", data.count <= (original ? 25 * 1024 * 1024 : 1024 * 1024) else { throw CustomerError(message: "Photo unavailable. Refresh or check your invitation access.") }
+        return data
+    }
+}
+
+extension CommerceModel {
+    func eventOverlayLibrary(eventID:String,data:Data?) async throws -> EventBoothOverlayLibrary {
+        let body = try data.map{try JSONSerialization.jsonObject(with:$0) as! [String:Any]}
+        return try await call("events/"+eventID+"/booth-overlays",body,as:EventBoothOverlayLibrary.self)
     }
 }

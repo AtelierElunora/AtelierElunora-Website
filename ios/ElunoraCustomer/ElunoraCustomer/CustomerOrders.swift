@@ -12,7 +12,7 @@ struct VerifiedCustomerOrder: Decodable, Identifiable {
     let tracking: [OrderTracking]
     var title: String { orderName ?? "Selection \(id.prefix(8))" }
 }
-struct VerifiedOrderItem: Decodable { let photoId: String; let quantity: Int; let x: Double; let y: Double; let zoom: Double }
+struct VerifiedOrderItem: Decodable { let photoId: String; let quantity: Int; let x: Double; let y: Double; let zoom: Double; let border: MagnetBorder? }
 struct OrderTracking: Decodable, Identifiable {
     let number: String
     let company: String?
@@ -33,7 +33,7 @@ struct CustomerOrdersView: View {
     @State private var orders: [VerifiedCustomerOrder] = []
     @State private var loading = false
     @State private var error: String?
-    @State private var portal: PortalDestination?
+    @State private var checkout: CheckoutReceipt?
     @State private var gallery: LoadedGallery?
     @State private var localReorder: CheckoutReceipt?
     @State private var galleryReorder: VerifiedCustomerOrder?
@@ -41,7 +41,7 @@ struct CustomerOrdersView: View {
         List {
             Section("Order status") {
                 if commerce.session == nil { Text("Connect or sign in to check order status.") }
-                else { Button("Refresh order status") { Task { await load() } }.disabled(loading) }
+                else { Button("Refresh order status") { Task { await load() } }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(loading) }
                 if loading { ProgressView("Checking orders…") }
                 if let error { Text(error).font(.footnote).foregroundStyle(.secondary) }
                 if orders.isEmpty && !loading { Text("No verified orders are available here yet. A checkout link does not confirm payment.").font(.footnote) }
@@ -57,10 +57,10 @@ struct CustomerOrdersView: View {
                             VStack(alignment: .leading) {
                                 Text("\(tracking.company ?? "Shipment") · \(tracking.number)").font(.subheadline)
                                 if let status = tracking.status { Text(status.replacingOccurrences(of: "_", with: " ").capitalized).font(.footnote) }
-                                if let url = tracking.safeURL { Link("Track shipment", destination: url) }
+                                if let url = tracking.safeURL { Link("Track shipment", destination: url) .buttonStyle(CustomerSecondaryButtonStyle())}
                             }
                         }
-                        Button("Order these photos again") { galleryReorder = order }.disabled(loading || commerce.busy || commerce.pendingCheckout != nil)
+                        Button("Order these photos again") { galleryReorder = order }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(loading || commerce.busy || commerce.pendingCheckout != nil)
                     }.padding(.vertical, 6)
                 }
             }
@@ -70,11 +70,13 @@ struct CustomerOrdersView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Selection \(receipt.reference.prefix(8))").font(.headline)
                             Text(receipt.date.formatted(date: .abbreviated, time: .shortened)).font(.footnote)
-                            Button("Reopen checkout") {
-                                if let url = URL(string: receipt.checkoutUrl) { portal = PortalDestination(url: url, title: "Secure checkout") }
-                            }
+                            if receipt.checkoutCompletion != nil {
+                                Label("Checkout complete", systemImage: "checkmark.circle")
+                            } else { Button("Reopen checkout") {
+                                checkout = receipt
+                            }.buttonStyle(CustomerSecondaryButtonStyle()) }
                             if receipt.localPhotos == true, receipt.draft != nil {
-                                Button("Create a new order from these photos") { localReorder = receipt }.disabled(commerce.busy || commerce.pendingCheckout != nil)
+                                Button("Create a new order from these photos") { localReorder = receipt }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(commerce.busy || commerce.pendingCheckout != nil)
                             }
                         }
                     }
@@ -86,14 +88,20 @@ struct CustomerOrdersView: View {
                 Button("Create new gallery draft") { if let order = galleryReorder { galleryReorder = nil; Task { await reorder(order) } } }
             }
             .task(id: commerce.session?.email ?? "") { orders = []; await load() }
-            .sheet(item: $portal, onDismiss: { Task { await load() } }) { target in WebPortal(url: target.url, title: target.title) }
+            .sheet(item: $checkout, onDismiss: { Task { await load() } }) { receipt in
+                if let url = URL(string: receipt.checkoutUrl) { NativePaymentSheet(url: url) { success in
+                    checkout = nil
+                    if success { commerce.completeCheckout(receipt, imageStore: store) }
+                } }
+            }
             .sheet(item: $gallery) { group in GalleryMagnetOrder(gallery: group.gallery, photos: group.photos) }
             .confirmationDialog("Replace the current local draft with a new order?", isPresented: Binding(get: { localReorder != nil }, set: { if !$0 { localReorder = nil } }), titleVisibility: .visible) {
                 Button("Create new draft") {
-                    guard var draft = localReorder?.draft else { return }
+                    guard let previous = localReorder?.draft else { return }
+                    let draft = previous.newOrder()
                     let missing = draft.items.contains { store.photo($0.id) == nil }
                     guard !missing else { error = "Some original local photos were deleted. Choose new photos in Order."; localReorder = nil; return }
-                    draft.orderId = UUID().uuidString; draft.consent = false; store.order = draft; localReorder = nil; journey.tab = .order
+                    store.order = draft; localReorder = nil; journey.openOrder()
                 }
             }
     }
@@ -108,7 +116,7 @@ struct CustomerOrdersView: View {
             let detail = try await commerce.galleryDetail(order.eventId)
             let ids = Set(detail.photos.map(\.id))
             guard order.items.allSatisfy({ ids.contains($0.photoId) }) else { throw CustomerError(message: "Some photos are no longer available for a new order.") }
-            let items = order.items.map { PhotoDraft(id: $0.photoId, quantity: $0.quantity, x: $0.x, y: $0.y, zoom: $0.zoom) }
+            let items = order.items.map { PhotoDraft(id: $0.photoId, quantity: $0.quantity, x: $0.x, y: $0.y, zoom: $0.zoom, border: $0.border) }
             let draft = OrderDraft(count: items.reduce(0) { $0 + $1.quantity }, items: items)
             commerce.saveGalleryDraft(draft, eventId: order.eventId)
             gallery = LoadedGallery(gallery: detail.event, photos: detail.photos)

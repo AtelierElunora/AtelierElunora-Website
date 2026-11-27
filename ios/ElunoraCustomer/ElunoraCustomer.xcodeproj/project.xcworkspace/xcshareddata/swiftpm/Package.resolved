@@ -1,0 +1,24 @@
+{
+  "originHash" : "639f8263448836253bbf8425047955bb9a8d17ca022b5ba8d1406615c2bbe28a",
+  "pins" : [
+    {
+      "identity" : "checkout-sheet-kit-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Shopify/checkout-sheet-kit-swift",
+      "state" : {
+        "revision" : "f4c83a8bbd6a87f8d88ff01f7e2c9296883a11f1",
+        "version" : "3.9.2"
+      }
+    },
+    {
+      "identity" : "microsoft-authentication-library-for-objc",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/AzureAD/microsoft-authentication-library-for-objc",
+      "state" : {
+        "revision" : "61ee5867c4de7ff01e35a6634bdfbca9c646bcf6",
+        "version" : "2.16.1"
+      }
+    }
+  ],
+  "version" : 3
+}

@@ -34,7 +34,7 @@ struct OwnerStationReply: Decodable { let id: String; let expiresAt: String; let
                         HStack(spacing: 12) {
                             Label(commerce.roleError == nil ? "Checking account. Local photos are available." : "Offline access · Photos stay on this phone", systemImage: "wifi.slash")
                             Spacer()
-                            Button("Retry") { Task { await commerce.checkAccess() } }
+                            Button("Retry") { Task { await commerce.checkAccess() } }.buttonStyle(CustomerSecondaryButtonStyle())
                         }.font(.footnote).padding(12).background(ivory)
                     }
                 case .customer: CustomerHome()
@@ -42,7 +42,7 @@ struct OwnerStationReply: Decodable { let id: String; let expiresAt: String; let
                 case .owner:
                     if commerce.customerPreview {
                         CustomerHome().safeAreaInset(edge: .top) {
-                            HStack { Text("Owner · Customer view"); Spacer(); Button("Return to booth") { commerce.customerPreview = false } }
+                            HStack { Text("Owner · Customer view"); Spacer(); Button("Return to booth") { commerce.customerPreview = false }.buttonStyle(CustomerSecondaryButtonStyle()) }
                                 .font(.system(.subheadline, weight: .semibold)).padding(12).background(ivory).foregroundStyle(olive)
                         }
                     } else { OwnerBoothDashboard(ownerEmail: commerce.session?.email ?? "").id(commerce.session?.email ?? "") }
@@ -82,13 +82,13 @@ struct OwnerStationReply: Decodable { let id: String; let expiresAt: String; let
                             do { try await commerce.verifyOwner(factorID: factorID, code: code); verified() }
                             catch { self.error = error.localizedDescription }
                         }
-                    }.disabled(working || factorID.isEmpty || code.count != 6)
+                    }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(working || factorID.isEmpty || code.count != 6)
                     if working { ProgressView() }
                     if let error { Text(error).foregroundStyle(.red) }
                     if factors.isEmpty && !working { Text("If your owner account has no verified authenticator yet, complete setup in the owner studio first, then retry.").font(.footnote) }
-                    Button("Reload authenticators") { Task { await load() } }.disabled(working)
+                    Button("Reload authenticators") { Task { await load() } }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(working)
                 }
-                if !unlocking { Section { Button("Sign out", role: .destructive) { Task { do { try await commerce.signOut() } catch { self.error = error.localizedDescription } } } } }
+                if !unlocking { Section { Button("Sign out", role: .destructive) { Task { do { try await commerce.signOut() } catch { self.error = error.localizedDescription } } }.buttonStyle(CustomerSecondaryButtonStyle()) } }
             }.font(.body).navigationTitle("Owner verification").navigationBarTitleDisplayMode(.inline)
                 .toolbar { if unlocking { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(working) } } }
                 .task { await load() }
@@ -121,25 +121,25 @@ struct OwnerStationReply: Decodable { let id: String; let expiresAt: String; let
                         Text("Select an event").tag("")
                         ForEach(events) { Text($0.name).tag($0.id) }
                     }
-                    Button("Connect selected event") { Task { await connectSelected() } }.disabled(selectedEvent.isEmpty || working || capture.busy || capture.pending != nil)
-                    Button("Refresh events") { Task { await loadEvents() } }.disabled(working)
+                    Button("Connect selected event") { Task { await connectSelected() } }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(selectedEvent.isEmpty || working || capture.busy || capture.pending != nil)
+                    Button("Refresh events") { Task { await loadEvents() } }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(working)
                     if !capture.eventName.isEmpty { Label(capture.eventName, systemImage: "checkmark.circle") }
                     Text(capture.notice).font(.footnote)
                     if capture.pending != nil { Text("A photo is waiting to be sent. Open the booth and finish it before switching events or accounts.").font(.footnote) }
                 }
                 Section("Booth") {
-                    Button("Open booth setup") { locked = false; boothActive = true }.disabled(!capture.connected || working)
-                    Button("Start locked booth") { locked = true; boothActive = true }.disabled(!capture.connected || working)
+                    Button("Open booth setup") { locked = false; boothActive = true }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(!capture.connected || working)
+                    Button("Start locked booth") { locked = true; boothActive = true }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(!capture.connected || working)
                     Text("Guests can capture, retake and approve photos. Leaving locked booth mode requires a fresh owner authenticator code. Enable iOS Guided Access to prevent leaving the app itself.").font(.footnote)
                     Text("Approved photos enter the existing event gallery and print workflow. Keep the Mac print helper connected.").font(.footnote)
                 }
                 Section("Account") {
-                    NavigationLink("Brand font diagnostics") { BrandFontSettings() }
-                    Button("Switch to customer view") { commerce.customerPreview = true }.disabled(capture.busy || capture.pending != nil || working)
+                    NavigationLink("Brand font diagnostics") { BrandFontSettings() }.buttonStyle(CustomerSecondaryButtonStyle())
+                    Button("Switch to customer view") { commerce.customerPreview = true }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(capture.busy || capture.pending != nil || working)
                     Button("Sign out", role: .destructive) { Task {
                         do { try await commerce.signOut(); boothActive = false }
                         catch { self.error = error.localizedDescription }
-                    } }.disabled(capture.busy || capture.pending != nil || working)
+                    } }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(capture.busy || capture.pending != nil || working)
                 }
                 if working { ProgressView() }
                 if let error { Text(error).foregroundStyle(.red) }
@@ -167,5 +167,62 @@ struct OwnerStationReply: Decodable { let id: String; let expiresAt: String; let
             let station = try await commerce.createCaptureStation(eventID: selectedEvent)
             capture.link = station.url; await capture.connect()
         } catch { self.error = error.localizedDescription }
+    }
+}
+
+// Azure app verification is separate from the Microsoft sign-in assurance level.
+@MainActor struct AzureOwnerVerificationView: View {
+    @ObservedObject var auth: AzureSignInModel
+    @Environment(\.dismiss) private var dismiss
+    let unlocking: Bool
+    let verified: () -> Void
+    @State private var enrolled: Bool?
+    @State private var secret: String?
+    @State private var code = ""
+    @State private var working = false
+    @State private var error: String?
+    var body: some View {
+        NavigationStack {
+            ScrollView { VStack(alignment: .leading, spacing: 24) {
+                BrandHeading(title: unlocking ? "Your event studio." : "Made to be kept.")
+                Text(unlocking ? "Unlock owner controls" : "Verify your owner account").brandFont(.heading, size: 26, relativeTo: .title2)
+                if enrolled == false {
+                    Text("Add an authenticator app to protect your booth controls. Your Azure account and saved photos stay connected.")
+                    if let secret {
+                        Text("In your authenticator, add an account using a setup key. Name it Atelier Elunora, enter this key, and choose time-based codes.")
+                        Text(secret).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+                        Text("This key expires after ten minutes. Keep it private; it will not be shown after verification.").font(.footnote)
+                    } else {
+                        Button("Set up authenticator") { Task { await enroll() } }.buttonStyle(CustomerPrimaryButtonStyle()).disabled(working)
+                    }
+                }
+                if enrolled == true || secret != nil {
+                    Text("Enter a fresh six-digit code from your authenticator app.")
+                    TextField("Six-digit code", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
+                    Button(working ? "Verifying…" : "Verify authenticator") { Task { await verify() } }.buttonStyle(CustomerPrimaryButtonStyle()).disabled(working || code.count != 6)
+                }
+                if working { ProgressView() }
+                if let error { Text(error).foregroundStyle(.red) }
+                Button("Reload verification") { Task { await load() } }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(working)
+                if !unlocking { Button("Sign out", role: .destructive) { Task { await auth.signOutOwner() } }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(working) }
+            }.padding(24) }.background(ivory).foregroundStyle(olive).navigationTitle("Owner verification").navigationBarTitleDisplayMode(.inline)
+                .toolbar { if unlocking { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(working) } } }
+                .task { await load() }
+        }.interactiveDismissDisabled(working)
+    }
+    private func load() async {
+        guard !working else { return }; working = true; error = nil; defer { working = false }
+        do { struct Status: Decodable { let enrolled: Bool }; enrolled = try JSONDecoder().decode(Status.self, from: await auth.authenticatedRequest(path: "owner/verification")).enrolled }
+        catch { self.error = error.localizedDescription }
+    }
+    private func enroll() async {
+        guard !working else { return }; working = true; error = nil; defer { working = false }
+        do { struct Enrollment: Decodable { let secret: String }; secret = try JSONDecoder().decode(Enrollment.self, from: await auth.authenticatedRequest(path: "owner/verification/enroll", method: "POST")).secret }
+        catch { self.error = error.localizedDescription }
+    }
+    private func verify() async {
+        guard !working else { return }; working = true; error = nil; defer { working = false; code = "" }
+        do { try await auth.verifyOwnerCode(code); secret = nil; verified() }
+        catch { self.error = error.localizedDescription }
     }
 }

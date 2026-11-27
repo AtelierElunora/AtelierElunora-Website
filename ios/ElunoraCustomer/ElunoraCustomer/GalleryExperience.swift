@@ -36,7 +36,7 @@ struct GalleryViewerPage: View {
     var body: some View {
         Group {
             if let image { ZoomableGalleryImage(image: image).accessibilityLabel(photo.filename) }
-            else if let error { VStack { Text(error); Button("Retry") { retry += 1 } }.padding() }
+            else if let error { VStack { Text(error); Button("Retry") { retry += 1 }.buttonStyle(CustomerSecondaryButtonStyle()) }.padding() }
             else { ProgressView("Loading photo…") }
         }.task(id: "\(commerce.previewVersion):\(photo.id):\(retry)") {
             image = nil
@@ -69,14 +69,14 @@ struct GalleryPhotoViewer: View {
                 HStack {
                     Button { commerce.toggleFavorite(selectedID, eventId: selection.galleryId) } label: {
                         Label(commerce.isFavorite(selectedID, eventId: selection.galleryId) ? "Favorited" : "Favorite", systemImage: commerce.isFavorite(selectedID, eventId: selection.galleryId) ? "heart.fill" : "heart")
-                    }
+                    }.buttonStyle(CustomerSecondaryButtonStyle())
                     if current.hasOriginal == true {
                         Menu("Save or share") {
                             Button("Share original") { Task { await download(saveToPhotos: false) } }
                             Button("Save original to Photos") { Task { await download(saveToPhotos: true) } }
                         }.disabled(working)
                     }
-                }.buttonStyle(.bordered)
+                }.buttonStyle(CustomerSecondaryButtonStyle())
                 if working { ProgressView("Preparing original…") }
                 if saved { Text("Saved to Photos").font(.footnote) }
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }

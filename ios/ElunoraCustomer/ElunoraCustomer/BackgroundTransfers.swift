@@ -21,12 +21,50 @@ extension Notification.Name { static let backgroundTransferFinished = Notificati
     func cancel(prefix: String) async
 }
 
+// Keep only a bounded error response in memory. No URLs, credentials or image
+// bytes are retained in receipts or diagnostics.
+private final class UploadResponseCollector: @unchecked Sendable {
+    private let lock = NSLock()
+    private var bodies: [String: Data] = [:]
+    func append(_ data: Data, id: String) {
+        lock.lock(); defer { lock.unlock() }
+        let remaining = max(0, 8192 - (bodies[id]?.count ?? 0))
+        if remaining > 0 { bodies[id, default: Data()].append(data.prefix(remaining)) }
+    }
+    func takeCode(_ id: String) -> String? {
+        lock.lock(); let data = bodies.removeValue(forKey: id); lock.unlock()
+        struct Reply: Decodable { let error: String }
+        guard let data, let code = try? JSONDecoder().decode(Reply.self, from: data).error,
+              code.range(of: "^[a-z0-9_]{1,80}$", options: .regularExpression) != nil else { return nil }
+        return code
+    }
+}
+struct UploadFailureDescription {
+    static func message(status: Int, code: String?) -> String {
+        let descriptions = [
+            "invalid_jpeg": "Azure could not read this prepared photo. Import it again or try another photo.",
+            "jpeg_required": "The upload was not received as a JPEG photo.",
+            "photo_too_large": "Azure rejected the upload size. Choose a photo under 15 MB.",
+            "incorrect_content_length": "The transferred photo did not match its saved size. Retry this photo.",
+            "prototype_photo_limit": "The event host has reached the preview storage limit. Ask the host to remove test photos.",
+            "event_unavailable": "This event connection has expired or was revoked. Ask the host for a new link.",
+            "event_closed": "This event is closed for uploads.",
+            "event_limit_reached": "Too many upload requests. Wait a minute before retrying.",
+            "photo_id_already_used": "This upload conflicts with its saved photo. Ask the host for help.",
+            "invalid_event_connection": "The private event connection could not be verified. Join the event again."
+        ]
+        let message = code.flatMap { descriptions[$0] } ?? "Azure could not finish this upload. Retry this photo."
+        return message + " (HTTP \(status)" + (code.map { ", " + $0 } ?? "") + ")"
+    }
+}
+
 // The OS owns file PUTs. Reserve/finish still use the existing scoped API and
 // saved request ID; completion receipts survive an app relaunch.
-@MainActor final class BackgroundTransfers: NSObject, ObservableObject, URLSessionTaskDelegate, URLSessionDelegate, CustomerFileTransfers {
+@MainActor final class BackgroundTransfers: NSObject, ObservableObject, URLSessionDataDelegate, CustomerFileTransfers {
     static let shared = BackgroundTransfers()
     static let identifier = "com.atelierelunora.customer.event-transfers.v1"
     @Published private(set) var progress: [String: Double] = [:]
+    nonisolated private let responseCollector = UploadResponseCollector()
     private var callbacks: [String: CheckedContinuation<Int, Error>] = [:]
     private var receipts: [String: Int] = [:]
     var backgroundCompletion: (() -> Void)?
@@ -77,14 +115,26 @@ extension Notification.Name { static let backgroundTransferFinished = Notificati
         guard let id = task.taskDescription, totalBytesExpectedToSend > 0 else { return }
         Task { @MainActor in self.progress[id] = Double(totalBytesSent) / Double(totalBytesExpectedToSend) }
     }
+    nonisolated func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        guard let id = dataTask.taskDescription else { return }
+        responseCollector.append(data, id: id)
+    }
     nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let id = task.taskDescription else { return }
         let status = (task.response as? HTTPURLResponse)?.statusCode
+        let serverCode = responseCollector.takeCode(id)
+        let legacyStorageConflict = status == 409 && task.originalRequest?.url?.path.hasPrefix("/storage/v1/object/upload/sign/") == true
         Task { @MainActor in
-            if let error { self.callbacks.removeValue(forKey: id)?.resume(throwing: error) }
+            if let error { OwnerDiagnostics.shared.record(.upload, error: error); self.callbacks.removeValue(forKey: id)?.resume(throwing: error) }
             else if let status {
-                self.receipts[id] = status; self.saveReceipts()
-                self.callbacks.removeValue(forKey: id)?.resume(returning: status)
+                if (200..<300).contains(status) || legacyStorageConflict {
+                    self.receipts[id] = status; self.saveReceipts()
+                    self.callbacks.removeValue(forKey: id)?.resume(returning: status)
+                } else {
+                    OwnerDiagnostics.shared.record(.upload, status: status, code: serverCode)
+                    self.receipts[id] = nil; self.saveReceipts()
+                    self.callbacks.removeValue(forKey: id)?.resume(throwing: CustomerError(message: UploadFailureDescription.message(status: status, code: serverCode), status: status))
+                }
             } else { self.callbacks.removeValue(forKey: id)?.resume(throwing: CustomerError(message: "Upload receipt unavailable. Retry this photo.")) }
             NotificationCenter.default.post(name: .backgroundTransferFinished, object: nil)
         }

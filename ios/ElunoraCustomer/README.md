@@ -1,9 +1,13 @@
-# Current Customer and owner booth app
+# Atelier Elunora iPhone app
 
-Version 0.2.2, build 4. Open ElunoraCustomer.xcodeproj and the ElunoraCustomer scheme. Minimum iOS 17. Use the same bundle identifier as your installed app and select your signing team. Associated Domains stays disabled for Personal Team signing.
+Version 1.0, build 54. Source updated November 27, 2026 from the final signed release archive’s source manifest. Open `ElunoraCustomer.xcodeproj` and select the `ElunoraCustomer` scheme. The minimum iOS version is 17. Keep bundle ID `com.atelierelunora.ios` to preserve installed photos and drafts; select the authorized signing team.
 
-Source includes capture/import, local photos and drafts, crop editing, Shopify checkout with saved recovery, event uploads, invited galleries, permitted original downloads, order history, and owner booth controls. Native tests are in Tests/Native and included in the shared Xcode scheme.
+Build 54 preserves the active guest design across sign-in, restores saved workflow steps, fixes toolbar and larger-text button layouts, records checkout completion, prevents completed checkouts reopening from history, and opens upload-later payment immediately after price verification. It also provides order status and explicit new-order actions.
 
-Restore licensed font files privately into ElunoraCustomer/BrandedFonts. They are excluded from this public repository; the app has system-font fallbacks. No customer photos, sign-in credentials, provisioning profiles, or compiled apps are included.
+Validation: 125 native tests passed, none failed, and three older optional live fixtures were skipped. Live customer sign-in and cached session restoration passed. Simulator checks covered resume navigation, toolbar labels and the largest accessibility text setting. Paid-checkout and physical-iPhone checks remain; see [DEVICE-TESTING.md](DEVICE-TESTING.md).
 
-The current backend source lives at ../../supabase/functions in the repository. The app archive's older BackendUpdates copies are intentionally omitted. Read the root production reconciliation document for deployed versions and verification limits. START-HERE.md and DEVICE-TESTING.md retain the build 4 device guidance and historical implementation notes.
+Restore licensed font files privately into `ElunoraCustomer/BrandedFonts`. Font binaries are excluded from this public repository and the app has system-font fallbacks. Credentials, signing materials, customer data and compiled archives are excluded. The package versions are pinned in the Xcode workspace’s `Package.resolved`.
+
+The current app uses the Azure production gallery/native-shop API. The repository’s older `supabase/functions` snapshot and build 4 setup notes are historical for this app; do not deploy those as its current backend. The separate production booking service remains in `booking-app/`.
+
+The exact tracked source hashes and validation record are in [ios-build54-source-manifest.json](../../docs/ios-build54-source-manifest.json). `START-HERE.md` retains historical build 4 notes and is superseded by this README for the current app.
