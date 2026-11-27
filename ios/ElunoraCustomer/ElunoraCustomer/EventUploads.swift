@@ -351,7 +351,7 @@ struct EventUploadPage: View {
                 Text("\(event.remainingAllowance) of \(active.guestLimit) uploads remaining").font(.subheadline)
                 if event.eventClosed { Text("The upload deadline has passed. You can still view your available submissions.").font(.footnote) }
                 Text("Only photos you upload through this app’s event connection appear here. The host can review your submissions.").brandFont(size: 13, relativeTo: .footnote)
-                Button { capturing = true } label:{Label("Take or import photos",systemImage:"camera.fill").frame(maxWidth:.infinity)}.buttonStyle(CustomerPrimaryButtonStyle()).disabled(event.busy)
+                Button { capturing = true } label:{Label("Take or import photos",systemImage:"camera.fill").frame(maxWidth:.infinity)}.buttonStyle(CustomerPrimaryButtonStyle()).disabled(event.busy).accessibilityIdentifier("event-add-photos")
                 Text("Choose photos to share").brandFont(.emphasis)
                 if store.photos.isEmpty { Text("Take or import photos first, then return here to select them.") }
                 LazyVGrid(columns: adaptivePhotoColumns(accessibility: textSize.isAccessibilitySize)) {
@@ -430,10 +430,7 @@ struct EventUploadPage: View {
             .onChange(of:event.active?.eventId){_,_ in cropping=nil}
             .onChange(of:store.photoSessionID){_,_ in cropping=nil}
             .sheet(isPresented: $capturing) {
-                VStack(spacing: 0) {
-                    HStack { Spacer(); Button("Done") { capturing = false }.buttonStyle(CustomerSecondaryButtonStyle()).padding() }
-                    CapturePage()
-                }
+                CapturePage(eventPhotosOnly: true)
             }
             .onChange(of: commerce.session?.email) { _, _ in invite = nil; link = ""; consent = false; selection = [] }
             .sheet(isPresented: $scanner) { NavigationStack {
@@ -521,9 +518,11 @@ extension EventUploadModel {
     }
 }
 struct EventButtonsPreview:View {
+    var captureRoot = false
     @StateObject private var event=EventUploadModel.buttonPreview()
     @StateObject private var store:PhotoStore
-    init(withPhoto:Bool=false){
+    init(withPhoto:Bool=false, captureRoot:Bool=false){
+        self.captureRoot = captureRoot
         let store=PhotoStore(directory:FileManager.default.temporaryDirectory.appendingPathComponent("buttons-"+UUID().uuidString))
         if withPhoto{let image=UIGraphicsImageRenderer(size:CGSize(width:1200,height:800)).image{context in
             UIColor(red:0.76,green:0.79,blue:0.66,alpha:1).setFill();context.fill(CGRect(x:0,y:0,width:1200,height:800))
@@ -537,7 +536,10 @@ struct EventButtonsPreview:View {
     @StateObject private var fonts=BrandFontStore()
     @StateObject private var journey=CustomerJourney()
     var body:some View {
-        NavigationStack {EventUploadPage()}
+        Group {
+            if captureRoot { CapturePage() }
+            else { NavigationStack { EventUploadPage() } }
+        }
             .environmentObject(event).environmentObject(store).environmentObject(commerce).environmentObject(fonts).environmentObject(journey)
             .tint(olive)
     }

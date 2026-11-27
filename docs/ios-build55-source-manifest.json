@@ -1,0 +1,842 @@
+{
+  "app": "Atelier Elunora",
+  "version": "1.0",
+  "build": "55",
+  "baselineBuild": "54",
+  "sourceFiles": [
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/App.swift",
+      "sha256": "55602c52f145543bddf20c8cd8c82b89e1ba5f21bb064f46869a01245df62c1d"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/AEMonogram.imageset/AEMonogram.png",
+      "sha256": "cde22a891fe4b7c7282f19e81a31df0d00fe0947f83ee2dfa5a7163c3b8c6223"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/AEMonogram.imageset/Contents.json",
+      "sha256": "34dfc1fa752e89cace3b3a97b87b1b19ec9b318ee021f54f526e9932d3a5a8bd"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+      "sha256": "c1b8f301efe8b68ee97f9fac72c25e7be3bbedc4f5a45f6a91db690ada4b06ff"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/AppIcon.appiconset/Contents.json",
+      "sha256": "1b2cc6b6e1ad340faeaae5f07d292eb20c7a22c9995ac8795ea6aa604efa491d"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-cranberry-gingham.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-cranberry-gingham.imageset/art.png",
+      "sha256": "57bdeb1c3fd3fc73422adfddf8b5a622ddc84a7d69813ee740a4d3d45b5555ce"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-empress-rose.imageset/Contents.json",
+      "sha256": "9b74834b0ec332e7c8d50b25cb86f355819790f53f3a77ded077657f2c693ca6"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-empress-rose.imageset/art.png",
+      "sha256": "0b65aab5275ab8745b326d3ec1dfb6ee09e7bbfb082004b366302603f4b58b85"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-evergreen-classic.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-evergreen-classic.imageset/art.png",
+      "sha256": "5ba17f87d9e27c89e012efec0fa111e0cbc74d94974a66300bf458a0a431d5b6"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-french-baroque.imageset/Contents.json",
+      "sha256": "9b74834b0ec332e7c8d50b25cb86f355819790f53f3a77ded077657f2c693ca6"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-french-baroque.imageset/art.png",
+      "sha256": "838a1a9aef7785a395d2bc76913da7d6fcf9ee6c40cdaac9d991d619a440caa9"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-diwali.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-diwali.imageset/art.png",
+      "sha256": "d80389e0e212bc0919103c023f26d942eff8d9c69dc45fa208c017b78679e635"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-easter.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-easter.imageset/art.png",
+      "sha256": "a664a165d79b7d17f771a70b805803e14a803a5feeb927b5043409e73a84cf70"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-eid.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-eid.imageset/art.png",
+      "sha256": "97b0bb39ecdb8a8308ffc1125e0d7d6c884c97c49cded89c6f220c31b86eeeea"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-halloween.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-halloween.imageset/art.png",
+      "sha256": "0fb3116d33dc34c992ebb40eb1a10ef732eac7d81599296e6071a9df7ce673ab"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-hanukkah.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-hanukkah.imageset/art.png",
+      "sha256": "96236a29e63cc286499a7cb36ed0f4c08088b05337c097158c30567c5240333f"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-kwanzaa.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-kwanzaa.imageset/art.png",
+      "sha256": "7cfc0245c0c9aa4275c976f49b3b345864c6dc34e7cc43ec17c12b0be99a8243"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-lunar-new-year.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-lunar-new-year.imageset/art.png",
+      "sha256": "446864b730d47d5d7ea2aa47c9e33fc14694f50a6dac134e63c808f910101ef6"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-new-year.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-new-year.imageset/art.png",
+      "sha256": "a529657a171ad390839915119b5f8ba1e2ce6c4d4ad777c1f0da6a170dd29ae7"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-thanksgiving.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-thanksgiving.imageset/art.png",
+      "sha256": "05983c1d2405629cef6661ef20837b3145cd96f15ba5b36acce67dbb8a90f066"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-valentine.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-holiday-valentine.imageset/art.png",
+      "sha256": "e7eeb9fd10209db2afb2945e9ba093c89c1337c1f39892f6f2531075544f1917"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-midnight-winter.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-midnight-winter.imageset/art.png",
+      "sha256": "e50f52cb3c8ee853da25d3a79f7d4bd475e373f8d03683a9ac60a6dbc3afae31"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-modern-arch.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-modern-arch.imageset/art.png",
+      "sha256": "c85be9eb1c2c6202a32b157cbc9298b0d532d602e8c3c82a8480e976d8eca9dd"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-olive-botanical.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-olive-botanical.imageset/art.png",
+      "sha256": "37b7c4828724baf86fff468b7839dc2647299d694690041213b273caa9498f12"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-romantic-ribbon.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-romantic-ribbon.imageset/art.png",
+      "sha256": "ed5ef1068d74761bde397856ae925d58f896fd32d8475c7618776f26181bcfb1"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-vintage-sleigh.imageset/Contents.json",
+      "sha256": "9b74834b0ec332e7c8d50b25cb86f355819790f53f3a77ded077657f2c693ca6"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ae-vintage-sleigh.imageset/art.png",
+      "sha256": "30d4cf59456a30d1bacab6022318181de45461173471794ce960356bfe1ca999"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-baby-clouds.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-baby-clouds.imageset/art.png",
+      "sha256": "fd22711ee0202446e4de0cae365267675321a09c43e6fbc5a9880642242d6e77"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-baby-gingham.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-baby-gingham.imageset/art.png",
+      "sha256": "798e4c63bffb0a7b889c59234c930a0c8ea30e0fd72de1738895bb2b194f7fe9"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-baby-watercolor.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-baby-watercolor.imageset/art.png",
+      "sha256": "378d4d6b2f86400d1cca312736b62169ff17596e781d912f94b037011b800a4c"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-bday-balloons.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-bday-balloons.imageset/art.png",
+      "sha256": "8be7abb86a66cf0f5af076662375523e7f5a1fc4803a37f14d49426ab3e0f5c7"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-bday-confetti.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-bday-confetti.imageset/art.png",
+      "sha256": "decd1262840f318988121eb051aa25a929d0441d87826f319f0d6220f55f64a3"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-bday-stripes.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-bday-stripes.imageset/art.png",
+      "sha256": "04e33cacd3f793399a49c3e7ff992445b57aaefd4aa001638e59b2d7c53c11fe"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-grad-laurel.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-grad-laurel.imageset/art.png",
+      "sha256": "1d94dc8617c2705a41df43239b48a8ff5da6fbb6dbb59abbfed9bfadd84c53f9"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-grad-navy-gold.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-grad-navy-gold.imageset/art.png",
+      "sha256": "060d13c465d1d2992a7675be44b6a736132fa25fce5b5d3dd6e67eeb3a38a66f"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-grad-pennant.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-grad-pennant.imageset/art.png",
+      "sha256": "1a6b5acc8824a9c6b5a6fb379cf37a45884dba10fb17a920e805b748136c968e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-std-black-gold.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-std-black-gold.imageset/art.png",
+      "sha256": "bb5db0fbf1bcea16aaa979641d3d75e0c659a8ef73b1460484f164529c7b229b"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-std-blush-arch.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-std-blush-arch.imageset/art.png",
+      "sha256": "b9791cd7f49d5bb7376b9913b71a927c2169a484727dedd0540d41b55f0c7f49"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-std-botanical.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-std-botanical.imageset/art.png",
+      "sha256": "56c3bd7fd789b71f9cd93c39c7519479312444adab1fdffbfcc493b8e37deeaf"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ty-color-block.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ty-color-block.imageset/art.png",
+      "sha256": "01808fa11f84c58e4ef6de6c95bd8f3b25b4e2d82a010ea801bc160b9444fc93"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ty-kraft.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ty-kraft.imageset/art.png",
+      "sha256": "8e40d02c8e589d3fde9118249667e81d941ec989bcf8e9e97b64ec4560de1885"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ty-wildflowers.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-ty-wildflowers.imageset/art.png",
+      "sha256": "4cd53eb7cf9bcd39ee2b128a176b1cb12df1d136cfb11c59f1f03e9e8cf957be"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-xmas-evergreen.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-xmas-evergreen.imageset/art.png",
+      "sha256": "d4d51cd29e6279df8c637e0ffc936e7768abbcd7e0a16cfe323089b05eb44845"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-xmas-holly.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-xmas-holly.imageset/art.png",
+      "sha256": "7f9f34e178b9e8dad752ea481f30af3b632e2aea61984bb3111e867d1a72233e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-xmas-plaid.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardArt-xmas-plaid.imageset/art.png",
+      "sha256": "a972c5d6d56bfd5946891e6c1aa118f0ac3e5a099969a71df157092bfa837c50"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-cranberry-gingham.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-cranberry-gingham.imageset/art.png",
+      "sha256": "4e07e24428345919bc2802fc149e8ec73034631b3d31aa54e4023603690d6ada"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-empress-rose.imageset/Contents.json",
+      "sha256": "9b74834b0ec332e7c8d50b25cb86f355819790f53f3a77ded077657f2c693ca6"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-empress-rose.imageset/art.png",
+      "sha256": "387e763873a3ec455ea3d773c0aa6236f5b89e766f7971a130c5a2b4d0d37085"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-evergreen-classic.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-evergreen-classic.imageset/art.png",
+      "sha256": "e770e45b12770a66aa99bce571d8820cbdc6a50bd23da2528497ca0dca80f9b8"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-french-baroque.imageset/Contents.json",
+      "sha256": "9b74834b0ec332e7c8d50b25cb86f355819790f53f3a77ded077657f2c693ca6"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-french-baroque.imageset/art.png",
+      "sha256": "a87d2c0ba0c1ffd40e2afabb6eada1ea3b2ffb8bc1ee106b1deb8709e2b46f71"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-diwali.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-diwali.imageset/art.png",
+      "sha256": "afa6c9bb85a4ecbf06e38e982d42db2c9ecfbb432e33f47f6fe0c8d76d721621"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-easter.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-easter.imageset/art.png",
+      "sha256": "85e140ca27e29757ee8f7d00777502bf1b84a5705317345f543a78cf8542dcc7"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-eid.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-eid.imageset/art.png",
+      "sha256": "9c17b83bc980773b8d07dfe09588eb88010b76c0af6e33870fc7dd054edd4ad0"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-halloween.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-halloween.imageset/art.png",
+      "sha256": "b5388beab09a89dfb77df8bdc81b60763e6047e2b0b8df4594eaab458b3c1ac6"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-hanukkah.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-hanukkah.imageset/art.png",
+      "sha256": "0a9e41f8313b9ee999ab3de95b950fd54cdebda7634f2688192754d497b8a7d0"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-kwanzaa.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-kwanzaa.imageset/art.png",
+      "sha256": "aa3bcfa52be6e2d4fc7ea93b90e52481263ad8fbb7eebec078220fa7b5bdebcb"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-lunar-new-year.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-lunar-new-year.imageset/art.png",
+      "sha256": "377c179f579a3186d306f35c596b4f032100920e600c9d6e02c4b6bc7d504af9"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-new-year.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-new-year.imageset/art.png",
+      "sha256": "83edcea1ca6d2892089429d292485c7a40989499372da99113245fc58f62286c"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-thanksgiving.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-thanksgiving.imageset/art.png",
+      "sha256": "4468f1bb7421b355478832b9aa7f69094b457035e05459830e0a1a132865a884"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-valentine.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-holiday-valentine.imageset/art.png",
+      "sha256": "3b3e7f46937bee7b356a6d8d3f5e4c71dabd70c3a2d2ddad9368e8a88f9bc7ec"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-midnight-winter.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-midnight-winter.imageset/art.png",
+      "sha256": "4d671a75a847f7a05c2c6dc603922f00896ee1ec3e13350d8517886bac6cf378"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-modern-arch.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-modern-arch.imageset/art.png",
+      "sha256": "433590449890f2ec0f21fadf0a1a915fef445a2933de248918b951db5f2b43b2"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-olive-botanical.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-olive-botanical.imageset/art.png",
+      "sha256": "e16533afcf55c3b37963c414e4b30463853d1c1fc3280e88f9233e8d880ebb45"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-romantic-ribbon.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-romantic-ribbon.imageset/art.png",
+      "sha256": "1256ba030157d646822fb3b5d7f78772564c9a029d01e55b68fe19f25a7a997c"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-vintage-sleigh.imageset/Contents.json",
+      "sha256": "9b74834b0ec332e7c8d50b25cb86f355819790f53f3a77ded077657f2c693ca6"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ae-vintage-sleigh.imageset/art.png",
+      "sha256": "adfa1ad616678ded94c82cd1da0b35783a49d231cb404ff486bf362e7ac741be"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-baby-clouds.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-baby-clouds.imageset/art.png",
+      "sha256": "482550b8a8bd086fe2d4ca6400d7578e34eab71ca8a7ffa7ff7f86b892a0059f"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-baby-gingham.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-baby-gingham.imageset/art.png",
+      "sha256": "0c8a029a543b4ab6bbead7cbacca63becb41ed1b1423c51c3450f3edbe4eda27"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-baby-watercolor.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-baby-watercolor.imageset/art.png",
+      "sha256": "8f7b39b16b7988ccd5907f6f57bef92b1badd9994fee5fa2c185ee708ba18f2d"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-bday-balloons.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-bday-balloons.imageset/art.png",
+      "sha256": "7bc3b22a3cf5f208a1cfa19116eff7ff855b3a7a22d27ec549f4a42071fbff0e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-bday-confetti.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-bday-confetti.imageset/art.png",
+      "sha256": "83c3b404003f24b44a9f5a65f6a55a4525ab83cad31a12640466007df4d0df9d"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-bday-stripes.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-bday-stripes.imageset/art.png",
+      "sha256": "ccc9eac563c26d588003cbae5ecbc18fc009cdf8684f9569231017e22d0bb9c8"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-grad-laurel.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-grad-laurel.imageset/art.png",
+      "sha256": "c3c9f66bf639b1de888f963431a577703ef9126a2b7a661bc077c196cf143878"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-grad-navy-gold.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-grad-navy-gold.imageset/art.png",
+      "sha256": "8a6169ebe8e0541cae00232d33a1b5c88d2ea7814075313941da3649c762c0ba"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-grad-pennant.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-grad-pennant.imageset/art.png",
+      "sha256": "0563c797e1bc4d8f037fc7479ae74c29b8510d6643b63532be228a4b7f2ca976"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-std-black-gold.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-std-black-gold.imageset/art.png",
+      "sha256": "b3b234a2172c9304e70a7149aea8550b2ecdf8e90db4cc991eeb2e64e5cb6691"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-std-blush-arch.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-std-blush-arch.imageset/art.png",
+      "sha256": "ad9089d01e6aebab01f7c3abb0174e67e27255193e2e59318dd25ff15d8bee6c"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-std-botanical.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-std-botanical.imageset/art.png",
+      "sha256": "e0984712e21dc79fe03b9a1b5c76e134f15b285aeb6b2c5b8d8ec2546707dff6"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ty-color-block.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ty-color-block.imageset/art.png",
+      "sha256": "7c97d0d9c0908e8991bff9869e0a615ac4359293c12cc2c9648eebef0bc65aa1"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ty-kraft.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ty-kraft.imageset/art.png",
+      "sha256": "01ce71861c7a461f3eded8cd5e85f5676a113f5c477f0b2e21d3ded9fc1f2264"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ty-wildflowers.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-ty-wildflowers.imageset/art.png",
+      "sha256": "dd642e0ad612d351ec4287206d0f3760d15c1b4680c8e01d209999188a095078"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-xmas-evergreen.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-xmas-evergreen.imageset/art.png",
+      "sha256": "7e11ef42812c629c8ee4a2f9032b4cebbadc03f382b48c682439edebd88828d1"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-xmas-holly.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-xmas-holly.imageset/art.png",
+      "sha256": "9d19141b1ac6813f5a9804616f329df0c89197f5d923b97ee1a2fa5987842f23"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-xmas-plaid.imageset/Contents.json",
+      "sha256": "32d676c4d148b0924083c7acd305f05ff8a23fc32a664c04d9159e86c1f7242e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/CardThumb-xmas-plaid.imageset/art.png",
+      "sha256": "9e7aa052af544510b7913728796cac7e196560eb1787bf8a86308cf500258918"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/Contents.json",
+      "sha256": "e8e8ef4b27126d62305af321d12a6e64b866ca0b160f0f83efae90111f0ee576"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/NativeCardStyles.dataset/Contents.json",
+      "sha256": "23b858c1a6235e19dc04986a4c35459fb2971b035eae1a037c3f10a6b1f75dba"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/NativeCardStyles.dataset/styles.json",
+      "sha256": "785e2dc544b07b76a986d1a405b36be6ceb2d3b3fbb63220b4fab5db3d2d93a8"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/NativeShopProducts.dataset/Contents.json",
+      "sha256": "dede9032b781fb0d10d3d344c9b87e7d4241e7490eae2ea7e190d314b8ed3d2d"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/NativeShopProducts.dataset/products.json",
+      "sha256": "0d67acd043277449632a435196d9b2f9b89329dc715772cc012915c64b5884d9"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/OwnerPrintCardStyles.dataset/Contents.json",
+      "sha256": "23b858c1a6235e19dc04986a4c35459fb2971b035eae1a037c3f10a6b1f75dba"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Assets.xcassets/OwnerPrintCardStyles.dataset/styles.json",
+      "sha256": "ff4d496bb4569d7e2a7f84c6202bfdd5ecf28a61dafbd4518dbdf124a3191d57"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/AzurePhotoExperience.swift",
+      "sha256": "ce7efad97e0ee058870835b786ada3f89817354f6993704856d619e1e133dca7"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/BackgroundTransfers.swift",
+      "sha256": "1a0c64ab6c1ee8f1246ad39a41a07328c0ef1fa0f58fb15c1f33c01cd42243e0"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/BoothCaptureView.swift",
+      "sha256": "924c09b68e9d7125e8cf39a647eee71c5f97390dc6bde8bf9b4d1ef1866ff7d3"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/BoothKeepsakes.swift",
+      "sha256": "ba9a45b20cdff32fe7eb343a685e1b821e48d439dcb8f7655eaa12a86c851b14"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/BoothPhotos.swift",
+      "sha256": "fab660ff35e2b2ec6053f41dcf6def8a40ec9d9f9f30814f2e80c27793061500"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/BoothStation.swift",
+      "sha256": "40fabde84b753e465c20e0f01563b6387ef54fd64211f43821c6459924005032"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/BrandFonts.swift",
+      "sha256": "b7ff27a18032ac87899e98d445a499e210b2cc4f6af2326c90da2d941bae8db0"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/BrandedFonts/ADD-FONTS-HERE.md",
+      "sha256": "c4750db0572a7d2c72694b31f8d40ece1bdccc8fceb7c7995ff6b7a2b3cdf7ac"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Camera.swift",
+      "sha256": "1021e9ea7b9a5b33a51a67c78c98b094d5d71baf341eb0b3d012d2543ebb5f2d"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/CameraDiscovery.swift",
+      "sha256": "6838041dda5c2e11fadbf08c32554191cb5bb9e6afc81db84a901131dea371a3"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/CanonPTP.swift",
+      "sha256": "0a73a9391b4fb2142b08dbc7d7a276256c0be8abb47fc989d766e4a123fbcb2d"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/CaptureCountdown.swift",
+      "sha256": "66bbd66866bcba18a227923a782eeaeab1b980cbf6aec27e35291447887fcc54"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Commerce.swift",
+      "sha256": "023d5bd463b1383da46bb633d5e19d0d0068a90238fa2c106f5435711693b740"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/CustomerDomain.swift",
+      "sha256": "724b4fe30f0535aa49162ebfa265c9d5e2dfa753fb7d75f76c075a3001a1d59c"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/CustomerExperience.swift",
+      "sha256": "312380d43b958dae469dd3ccaf5eca278e9743ce13f2b5f4696828b47c71cbb4"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/CustomerOrders.swift",
+      "sha256": "e307f35a6906aa087508d1ac3110d47e8c639e6b8f4f34885bacc9742987b6c1"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/ElunoraCustomer.entitlements",
+      "sha256": "8a1af2884030a1c82690371d99a9be57c2c3acf042be95a1ba5c307849fdf398"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/EventSetup.swift",
+      "sha256": "663f92817d77bfcd80f75a016a36035462e5c25ded21c477139834b4f458b6f5"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/EventUploads.swift",
+      "sha256": "7dd0f7d72bdc3ea2d982cbce4b6581bdf5075955a63624b9b35c7b492fa0d7a2"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/GalleryExperience.swift",
+      "sha256": "ef62056288d12f1f17d996051b6b4ac858ed929df7b21307a7e12e2d5b7c0711"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/GuestWorkspaceView.swift",
+      "sha256": "25c40f4a45a589b4fa7bc25536017bf0e56af2df5fb66e51e7af1f6b3353a759"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/Info.plist",
+      "sha256": "fbdb954a84d2f5a083ff9d7b3c36504e829a219ebfa1f5996317787fb545e4ce"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/MagnetBorders.swift",
+      "sha256": "30f968fe662d21870fc4c58a426b346a8a529012c0a3b21dfe9e54271e65d6bd"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/MagnetShop.swift",
+      "sha256": "1d164838bc5a583e4def4f31a66100e9d2b196547b255ce869636fca1ed0bf60"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/NativeDeferredOrder.swift",
+      "sha256": "d0f5dab2e6993236266288a95077a7d99625c96262039ef29dc2ecfaccb742dc"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/NativePaymentSheet.swift",
+      "sha256": "6f227d0752fe7cdcbd05c0a0548987039f429240e66bc415209cef8c9f2f22d0"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/NativeProductBuilder.swift",
+      "sha256": "1dbc00c9729250befa57c53c2a524df463362e8b354c828caa57eaace5ed655a"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/NativeProductDesign.swift",
+      "sha256": "4ea394ecc99cfe361317b97a40de275247385cc4b9e5fa8175f30f7d8e701f71"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/OrderViews.swift",
+      "sha256": "74e7aa9eeb764dc4dadde240b83b90b34232adfa7ce2d9294557316197237657"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/OwnerAccess.swift",
+      "sha256": "9733c375bdd84dabc70d783e3bc4505407d8c97d8101bdeea40ddde400340f47"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/OwnerCardSetPrinting.swift",
+      "sha256": "3d86b2951342ec557ae25e2a57a7cc1330f0f9b4ad692e3461b88e76053d65c6"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/OwnerDiagnostics.swift",
+      "sha256": "ba364d5e89fb6eae0766ccb661546ebbbb6abd475f8067b9a7a4a8e68140aa2f"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/OwnerOrderDetails.swift",
+      "sha256": "484ec921be744d3f7b62ce903c2b9dfc19c1ca01203ce3f587308395973399e5"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/OwnerStudio.swift",
+      "sha256": "052abc2d19b07d90a74c0d306111fac7cd0d178eaa8540fbe910ad8b16e5d84a"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/OwnerWorkspace.swift",
+      "sha256": "18408096251f6699bac2103bd89a085ccdac4fc70efd1dc08409d3205753281e"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/PhotoStore.swift",
+      "sha256": "2ef6907baa89df5f048af9232ea0fe6a0fd9a82438c3162de20ded2a3f73d1c3"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/SharingStation.swift",
+      "sha256": "e3651cfd70eda16b7afaca36a69ec89ee2d576d875260d0d3ab57048c8ed7cb5"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer/WebPortal.swift",
+      "sha256": "7d58f26cc81dad2d139f4a6cbc9af85c8d0d17844c83f69c6e051ead7dfb62e4"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer.xcodeproj/project.pbxproj",
+      "sha256": "8a905409c832cabc0ea6e169dde033bf01c3043e3c4f09171d42726b7163db9d"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer.xcodeproj/project.xcworkspace/contents.xcworkspacedata",
+      "sha256": "7f3b00b5c3fdb45242d7b87e1e5c4e25d1fa8129a16c94295ecc4e8ea2235c5f"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+      "sha256": "ea5c3b4d7374b93a70456ee023cfd2e8c70a7148ba2bcc1cb1a3f0ab439992e7"
+    },
+    {
+      "path": "ios/ElunoraCustomer/ElunoraCustomer.xcodeproj/xcshareddata/xcschemes/ElunoraCustomer.xcscheme",
+      "sha256": "43d54f57c8e16a3b8efcd0ad3a30e10bf4afa8fa9197d7eb8c5e7279996a26cb"
+    },
+    {
+      "path": "ios/ElunoraCustomer/Tests/Native/CustomerTests.swift",
+      "sha256": "03b021aa89fd87665bd8bb2102e4e45e7051e50a196bab120c059a7775590589"
+    },
+    {
+      "path": "ios/ElunoraCustomer/Tests/UI/EventNavigationUITests.swift",
+      "sha256": "f70ff0bdfb2d9ea3bdaec0b2f603f06d5b4fa9011ade77145d252efa7fc8b6bd"
+    }
+  ],
+  "licensedFontsExcluded": true,
+  "changes": [
+    "Event capture is restricted to taking or importing photos, with a single Done back to the same event.",
+    "The event capture sheet cannot reopen event sharing or the studio.",
+    "Automated UI regressions cover six repeated visits and canceling the photo picker."
+  ],
+  "validation": {
+    "nativeTestsPassed": 125,
+    "nativeTestsFailed": 0,
+    "skippedLiveFixtures": 3,
+    "uiTestsPassed": 2,
+    "uiTestsFailed": 0,
+    "reproducedFailureBeforeFix": true
+  },
+  "remainingVerification": [
+    "Paid checkout and physical iPhone testing",
+    "User will complete TestFlight group setup"
+  ]
+}

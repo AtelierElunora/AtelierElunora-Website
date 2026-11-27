@@ -38,6 +38,9 @@
                ReferencedContainer = "container:ElunoraCustomer.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference skipped = "NO" parallelizable = "NO">
+            <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "AB5500000000000000000009" BuildableName = "EventNavigationUITests.xctest" BlueprintName = "EventNavigationUITests" ReferencedContainer = "container:ElunoraCustomer.xcodeproj"/>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

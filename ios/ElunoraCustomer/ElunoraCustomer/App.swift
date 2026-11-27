@@ -23,6 +23,7 @@ let ivory = Color(red: 235/255, green: 229/255, blue: 217/255)
                 else if ProcessInfo.processInfo.arguments.contains("--booth-download-preview") { SharingReviewPreview(downloadPreview:true) }
                 else if ProcessInfo.processInfo.arguments.contains("--event-crop-preview") { EventButtonsPreview(withPhoto:true) }
                 else if ProcessInfo.processInfo.arguments.contains("--event-buttons-preview") { EventButtonsPreview() }
+                else if ProcessInfo.processInfo.arguments.contains("--event-navigation-preview") { EventButtonsPreview(captureRoot: true) }
                 else if ProcessInfo.processInfo.arguments.contains("--event-readiness-preview") { EventReadinessPreview() }
                 else if ProcessInfo.processInfo.arguments.contains("--wedding-welcome-preview") { WeddingWelcomePreview() }
                 else if ProcessInfo.processInfo.arguments.contains("--sharing-review-preview") { SharingReviewPreview() }
@@ -77,6 +78,8 @@ struct BrandHeading: View {
 }
 
 struct CapturePage: View {
+    var eventPhotosOnly = false
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var journey: CustomerJourney
     @EnvironmentObject private var event: EventUploadModel
     @EnvironmentObject private var store: PhotoStore
@@ -88,18 +91,29 @@ struct CapturePage: View {
     var body: some View {
         NavigationStack {
             ScrollView { VStack(alignment: .leading, spacing: 24) {
-                BrandHeading(title: "Keep this moment.")
-                MagnetShopLink()
-                NavigationLink(destination: EventUploadPage()) { Label(event.active.map { "Sharing with " + $0.name } ?? "Join an event", systemImage: "qrcode.viewfinder") }.buttonStyle(CustomerSecondaryButtonStyle())
+                BrandHeading(title: eventPhotosOnly ? "Add your event photos." : "Keep this moment.")
+                if eventPhotosOnly {
+                    if let active = event.active { Label("Adding photos for " + active.name, systemImage: "photo.on.rectangle") }
+                } else {
+                    MagnetShopLink()
+                    NavigationLink(destination: EventUploadPage()) { Label(event.active.map { "Sharing with " + $0.name } ?? "Join an event", systemImage: "qrcode.viewfinder") }.buttonStyle(CustomerSecondaryButtonStyle()).accessibilityIdentifier("capture-shared-event")
+                }
                 Image(systemName: "camera.aperture").font(.system(size: 110, weight: .ultraLight)).frame(maxWidth: .infinity).padding(36)
-                Text("Take a photo or choose one you already love. Your photos stay on this phone and sync to your private gallery after you sign in.")
-                Button { Task { await openCamera() } } label: { Label("Take a photo", systemImage: "camera.fill").brandFont(.emphasis).foregroundStyle(ivory).frame(maxWidth: .infinity) }.buttonStyle(CustomerPrimaryButtonStyle()).tint(olive).disabled(cameraOpening || importing)
-                PhotosPicker(selection: $selected, maxSelectionCount: 12, matching: .images) { Label("Choose from phone", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity) }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(importing)
+                Text(eventPhotosOnly ? "Take or choose photos, then tap Done to return to your event and select which ones to share." : "Take a photo or choose one you already love. Your photos stay on this phone and sync to your private gallery after you sign in.")
+                Button { Task { await openCamera() } } label: { Label("Take a photo", systemImage: "camera.fill").brandFont(.emphasis).foregroundStyle(ivory).frame(maxWidth: .infinity) }.buttonStyle(CustomerPrimaryButtonStyle()).tint(olive).disabled(cameraOpening || importing).accessibilityIdentifier("capture-take-photo")
+                PhotosPicker(selection: $selected, maxSelectionCount: 12, matching: .images) { Label("Choose from phone", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity) }.buttonStyle(CustomerSecondaryButtonStyle()).disabled(importing).accessibilityIdentifier("capture-import-photos")
                 if importing { ProgressView("Saving your photos…") }
                 Text("\(store.photos.count) photos saved in My photos").brandFont(size: 13, relativeTo: .footnote)
-                if !store.photos.isEmpty { Button { journey.tab = .photos } label: { Text("Choose photos for magnets →").font(.body.weight(.semibold)).foregroundStyle(ivory) }.buttonStyle(CustomerPrimaryButtonStyle()).tint(olive) }
+                if !eventPhotosOnly && !store.photos.isEmpty { Button { journey.tab = .photos } label: { Text("Choose photos for magnets →").font(.body.weight(.semibold)).foregroundStyle(ivory) }.buttonStyle(CustomerPrimaryButtonStyle()).tint(olive) }
             }.readableContent().padding(24) }.background(ivory).foregroundStyle(olive)
-            .navigationTitle("Capture").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(eventPhotosOnly ? "Add event photos" : "Capture").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if eventPhotosOnly { ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }.buttonStyle(.plain).lineLimit(1).fixedSize().frame(minWidth: 44, minHeight: 44)
+                        .disabled(importing || cameraOpening).accessibilityIdentifier("event-photo-capture-done")
+                } }
+            }
+            .interactiveDismissDisabled(importing || cameraOpening)
             .fullScreenCover(isPresented: $cameraVisible) { let session = store.photoSessionID; PhoneCamera(onPhoto: { store.save($0, expectedSession: session); cameraVisible = false }, onCancel: { cameraVisible = false }).ignoresSafeArea() }
             .onChange(of: selected) { _, items in
                 guard !items.isEmpty else { return }

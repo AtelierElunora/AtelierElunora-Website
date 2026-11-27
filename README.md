@@ -1,6 +1,6 @@
 # Atelier Elunora — production source
 
-**iPhone app update — November 27, 2026:** [ios/ElunoraCustomer/](ios/ElunoraCustomer/README.md) contains version 1.0 build 54, including the navigation, sign-in, checkout-completion and accessibility fixes. See the [source manifest and validation record](docs/ios-build54-source-manifest.json). This app uses the Azure production API; the October 1 Supabase reconciliation below remains historical for the app.
+**iPhone app update — November 27, 2026:** [ios/ElunoraCustomer/](ios/ElunoraCustomer/README.md) contains version 1.0 build 55, including the event-sharing recursion fix and the previous navigation, sign-in, checkout-completion and accessibility fixes. See the [source manifest and validation record](docs/ios-build55-source-manifest.json). This app uses the Azure production API; the October 1 Supabase reconciliation below remains historical for the app.
 
 **Booking app update — October 20, 2026:** the Azure-hosted Shopify booking service source is in [booking-app/](booking-app/README.md). See [booking source scope and verification](docs/BOOKING-PRODUCTION-SOURCE.md). The October 1 reconciliation below is historical for its other components; this booking source import does not deploy the website or update the separate native app/gallery API.
 
@@ -11,7 +11,7 @@ Main source is reconciled with the running Shopify theme and Supabase backend on
 | `theme/` | Published storefront, custom owner studio, guest gallery, upload flows, browser capture/print station, and brand PNG assets |
 | `supabase/functions/` | Exact retrieved source of gallery API v58, payment webhook v10, and retired diagnostic v5 |
 | `supabase/migrations/` | All 31 applied migration SQL records |
-| `ios/ElunoraCustomer/` | Current combined customer/owner app 1.0 build 54, with its Xcode project and native tests |
+| `ios/ElunoraCustomer/` | Current combined customer/owner app 1.0 build 55, with its Xcode project and native tests |
 | `shopify/content/` | All 16 published Shopify page bodies and template assignments, plus integration-access limitations |
 | `ios/ElunoraCapture/` | Branded iPad-camera baseline from `caf516d`; later Canon/countdown development remains on its development branch |
 | `docs/production-source-manifest.json` | Source inventory, deployment versions, file hashes, and licensed-asset exclusions |

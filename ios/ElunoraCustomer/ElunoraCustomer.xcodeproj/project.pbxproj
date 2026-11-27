@@ -48,6 +48,7 @@ AB4710000000000000000001 /* MagnetBorders.swift in Sources */ = {isa = PBXBuildF
 		AD0000000000000000000001 /* BoothKeepsakes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000002 /* BoothKeepsakes.swift */; };
 		AE0000000000000000000001 /* EventSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0000000000000000000002 /* EventSetup.swift */; };
 AF0000000000000000000001 /* SharingStation.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF0000000000000000000002; };
+		AB5500000000000000000001 /* EventNavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5500000000000000000002; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -103,6 +104,8 @@ AB4710000000000000000002 /* MagnetBorders.swift */ = {isa = PBXFileReference; la
 		AD0000000000000000000002 /* BoothKeepsakes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoothKeepsakes.swift; sourceTree = "<group>"; };
 		AE0000000000000000000002 /* EventSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventSetup.swift; sourceTree = "<group>"; };
 AF0000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharingStation.swift; sourceTree = "<group>"; };
+		AB5500000000000000000002 /* EventNavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/UI/EventNavigationUITests.swift; sourceTree = SOURCE_ROOT; };
+		AB5500000000000000000003 /* EventNavigationUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = EventNavigationUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -122,6 +125,7 @@ AB4900000000000000000101 /* ShopifyCheckoutSheetKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AB5500000000000000000005 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -129,6 +133,7 @@ AB4900000000000000000101 /* ShopifyCheckoutSheetKit in Frameworks */,
 			isa = PBXGroup;
 			children = (
 				E00000000000000000000001 /* Tests/Native/CustomerTests.swift */,
+				AB5500000000000000000002 /* EventNavigationUITests.swift */,
 				000000000000000000000003 /* ElunoraCustomer */,
 				000000000000000000000004 /* Products */,
 			);
@@ -184,6 +189,7 @@ AF0000000000000000000002,
 			isa = PBXGroup;
 			children = (
 				E00000000000000000000003 /* CustomerTests.xctest */,
+				AB5500000000000000000003 /* EventNavigationUITests.xctest */,
 				000000000000000000000006 /* ElunoraCustomer.app */,
 			);
 			name = Products;
@@ -231,6 +237,17 @@ AB4900000000000000000102 /* ShopifyCheckoutSheetKit */,
 			productReference = E00000000000000000000003 /* CustomerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		AB5500000000000000000009 /* EventNavigationUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB550000000000000000000A;
+			buildPhases = (AB5500000000000000000004, AB5500000000000000000005, AB5500000000000000000006,);
+			buildRules = ();
+			dependencies = (AB5500000000000000000008,);
+			name = EventNavigationUITests;
+			productName = EventNavigationUITests;
+			productReference = AB5500000000000000000003;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -257,6 +274,7 @@ AB4900000000000000000103 /* ShopifyCheckoutSheetKit package */,
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				AB5500000000000000000009 /* EventNavigationUITests */,
 				E00000000000000000000009 /* CustomerTests */,
 				000000000000000000000005 /* ElunoraCustomer */,
 			);
@@ -280,6 +298,7 @@ AB4900000000000000000103 /* ShopifyCheckoutSheetKit package */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AB5500000000000000000006 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -334,6 +353,7 @@ AF0000000000000000000001,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AB5500000000000000000004 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AB5500000000000000000001,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -342,6 +362,7 @@ AF0000000000000000000001,
 			target = 000000000000000000000005 /* ElunoraCustomer */;
 			targetProxy = E00000000000000000000007 /* PBXContainerItemProxy */;
 		};
+		AB5500000000000000000008 = {isa = PBXTargetDependency; target = 000000000000000000000005; targetProxy = E00000000000000000000007; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -521,6 +542,38 @@ AF0000000000000000000001,
 			};
 			name = Release;
 		};
+		AB550000000000000000000B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.atelierelunora.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = ElunoraCustomer;
+			};
+			name = Debug;
+		};
+		AB550000000000000000000C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.atelierelunora.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = ElunoraCustomer;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -551,6 +604,7 @@ AF0000000000000000000001,
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		AB550000000000000000000A = {isa = XCConfigurationList; buildConfigurations = (AB550000000000000000000B, AB550000000000000000000C,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
