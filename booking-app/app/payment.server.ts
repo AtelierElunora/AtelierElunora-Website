@@ -55,7 +55,9 @@ export async function invoice(
   const p = await reservePayment(shop, id, kind);
   if (p.invoiceUrl) return p.invoiceUrl;
   const b = await db.weddingBooking.findFirstOrThrow({ where: { id, shop } });
-  const plan=details(b).keepsakePayments?.[p.id];
+  const bookingDetails=details(b);
+  const plan=bookingDetails.keepsakePayments?.[p.id];
+  const paymentLabel = kind === "prepayment" ? "reservation retainer" : kind === "balance" ? "remaining balance" : "full payment";
   let attempted=false;
   try {
     if(plan) await validateWeddingKeepsakes(shop,plan.items);
@@ -73,10 +75,12 @@ export async function invoice(
         tags: ["elunora-booking", `elunora-pay-${p.id}`],
         lineItems: [
           {
-            title: `Atelier Elunora ${kind} · wedding ${b.weddingDate}`,
+            title: bookingDetails.customEvent
+              ? `Atelier Elunora · ${bookingDetails.customEvent.type} · ${b.weddingDate} · ${paymentLabel}`
+              : `Atelier Elunora ${kind} · wedding ${b.weddingDate}`,
             quantity: 1,
             requiresShipping: false,
-            taxable: details(b).taxable !== false,
+            taxable: bookingDetails.taxable !== false,
             ...(plan ? {customAttributes:[{key:"_elunora_service_payment",value:p.id}]} : {}),
             originalUnitPriceWithCurrency: {
               amount: (p.amountCents / 100).toFixed(2),

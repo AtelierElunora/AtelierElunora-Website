@@ -1,5 +1,6 @@
 import { designSummary } from "./save-date-artwork.server";
 import {buildServiceAgreement} from "./event-agreement";
+import {displayTime, serviceDuration, type CustomEventDetails} from "./custom-event";
 import {createHash} from "node:crypto";
 import {percentAmount} from "./booking-rules";
 import {keepsakeContractRows,SIGNATURE_CONSENT,SIGNATURE_STYLES,PROVIDER_CONSENT,type BookingContract,type SignatureStyle,type ContractDocument} from "./booking-contract";
@@ -15,6 +16,36 @@ function baseDocument(b: Booking,d: any): ContractDocument {
     balanceCents:total-percentAmount(total,percent),balanceDueDate:b.balanceDueDate||"",bookingNotes:String(d.customerNotes||""),
     quoteNotes:String(d.quoteReview?.notes||""),quoteRevision:Number(d.quoteReview?.revision||0),
     termsVersion:Number(d.agreement?.version||1),termsText:String(d.agreement?.text||"")};
+  // Freeze exactly the customer-facing details in the reviewed copy. A date
+  // hold is operational, so extending it must not invalidate a signature.
+  const event: CustomEventDetails | undefined = d.customEvent;
+  if (event) {
+    const fields = d.agreement?.fields || {};
+    document.customEvent = {
+      type: event.type, name: event.name,
+      start: displayTime(event.start),
+      end: displayTime(event.end) + (event.end < event.start ? " (next day)" : ""),
+      duration: serviceDuration(event.durationMinutes),
+      inclusions: event.inclusions, priceTerms: event.priceTerms,
+      mailingAddress: fields.mailingAddress || "", entitySigner: fields.entitySigner || "",
+      eventDayContact: fields.eventDayContact || "", specialTerms: fields.specialTerms || "",
+    };
+    // Omit empty names to preserve the exact document signed before this field existed.
+    const celebrants = event.celebrants?.map(name => name.trim()).filter(Boolean);
+    if (celebrants?.length) document.customEvent.celebrants = celebrants;
+    document.preferredStartTime = document.customEvent.start;
+    // Only an explicit revision records a credit. Later checkout activity
+    // should never rewrite a document that the customer already signed.
+    if (d.adjustmentPaidCents != null && d.adjustmentPaidCents !== 0) {
+      const paid = d.adjustmentPaidCents;
+      if (!Number.isSafeInteger(paid) || paid < 0 || paid > total) {
+        throw Error("Review payments already applied to this revised agreement.");
+      }
+      document.customEvent.adjustmentPaidCents = paid;
+      document.prepaymentCents = paid;
+      document.balanceCents = total - paid;
+    }
+  }
   if(d.keepsakes?.items?.length)document.keepsakes={...d.keepsakes,items:d.keepsakes.items.map(({personalization,...item}:any)=>({...item,...(personalization?{personalization:designSummary(personalization)}:{})}))};
   return document;
 }

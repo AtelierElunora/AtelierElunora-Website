@@ -44,7 +44,7 @@ export function date(value: unknown): string {
     !/^\d{4}-\d{2}-\d{2}$/.test(s) ||
     new Date(s + "T00:00:00Z").toISOString().slice(0, 10) !== s
   )
-    throw Error("Enter a valid wedding date.");
+    throw Error("Enter a valid event date.");
   return s;
 }
 export function dueDate(wedding: string, days: number) {
@@ -185,7 +185,7 @@ export function allocate(
 ) {
   date(wedding);
   if (c.blockedDates.includes(wedding))
-    throw Error("This wedding date is blocked.");
+    throw Error("This event date is blocked.");
   const busy = bookings.filter(
     (b) =>
       b.id !== exclude &&
@@ -195,7 +195,7 @@ export function allocate(
         Date.parse(JSON.parse(b.detailsJson).holdExpiresAt) > now),
   );
   if (busy.length >= capacity)
-    throw Error("This wedding date is fully booked.");
+    throw Error("This event date is fully booked.");
   const used = new Set(
     busy.flatMap((b) => JSON.parse(b.detailsJson).resources || []),
   );

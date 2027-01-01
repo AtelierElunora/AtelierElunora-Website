@@ -1,6 +1,8 @@
+import { CustomPriceRevision } from "../CustomPriceRevision";
+import { CustomEventSummary } from "../CustomEventSummary";
+import { contractReadyForPayment, type BookingContract } from "../booking-contract";
 import { keepsakeLineTotal, type KeepsakeItem } from "../wedding-keepsakes";
 import {ownerAgreementFields} from "../event-agreement";
-import type {BookingContract} from "../booking-contract";
 import {ContractCopy,ProviderSigning} from "../BookingContract";
 import {currentContract} from "../booking-contract.server";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
@@ -37,8 +39,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
     id = params.id!;
   try {
     const op = String(f.get("op"));
-    if(op==="contract_details")requireOrigin(request);
-    if(op==="countersign_contract"){requireOrigin(request);await countersignBookingContract(session.shop,id,f);return {success:"Provider signature saved. Share the private booking page so the customer can continue to payment."};}
+    if (op === "contract_details" || op === "revise_custom_price") requireOrigin(request);
+    if(op==="countersign_contract"){requireOrigin(request);await countersignBookingContract(session.shop,id,f);return {success:"Provider signature saved. The customer can reopen their private link to view the signed copy and pay any amount due."};}
     if (op === "calendar_retry") {await retryGoogle(session.shop,id);return {success:"Google Calendar sync checked."};}
     if (op === "portal") {
       const raw = token();
@@ -136,6 +138,8 @@ export default function BookingEditor() {
     { booking: b, payments, events } = loaded,
     d = JSON.parse(b.detailsJson),
     r = useActionData<typeof action>();
+  const custom = d.customEvent;
+  const pendingAgreement = !!custom && !contractReadyForPayment(loaded.contract);
   const money = (n: number) =>
     new Intl.NumberFormat("en", {
       style: "currency",
@@ -163,6 +167,21 @@ export default function BookingEditor() {
         Remaining {money(Math.max(0, b.totalCents - b.paidCents))} · Due{" "}
         {b.balanceDueDate}
       </p>
+      {custom && <>
+        <h2 style={{overflowWrap: "anywhere"}}>{custom.name}</h2>
+        <CustomEventSummary event={custom} guests={d.finalGuests || d.guests}
+          holdExpiresAt={b.status === "hold" ? d.holdExpiresAt : undefined} />
+        <CustomPriceRevision booking={b} details={d} />
+        {["hold", "confirmed"].includes(b.status) && <p>
+          {pendingAgreement
+            ? loaded.contract?.signature
+              ? "Review and countersign the agreement below."
+              : "Ask the customer to review and sign through their private link."
+            : b.paidCents < b.totalCents ? "The customer can pay through the same private link."
+            : "The customer can view the signed copy through the same private link."}
+          {" "}Generating a replacement link revokes the previous links{b.status === "hold" && " and does not extend the date hold"}.
+        </p>}
+      </>}
       {r && (
         <p role="status">
           {"error" in r ? (
@@ -182,24 +201,24 @@ export default function BookingEditor() {
       )}
       <Form method="post">
         {b.status === "waitlist" && <button name="op" value="invite">Invite waitlist customer · hold date 15 minutes</button>} <button name="op" value="portal">
-          Generate private customer portal link
+          {custom ? "Replace private customer link" : "Generate private customer portal link"}
         </button>{" "}
         <button name="op" value="refresh">
           Refresh verified payments
         </button>
       </Form>
-      <Form method="post">
+      {!pendingAgreement && (!custom || (["hold", "confirmed"].includes(b.status) && b.paidCents < b.totalCents)) && <Form method="post">
         <input type="hidden" name="op" value="invoice" />
-        <button name="kind" value="prepayment">
-          Create prepayment invoice
-        </button>{" "}
-        <button name="kind" value="full">
+        {(!custom || (!b.paidCents && d.prepaymentPercent < 100)) && <button name="kind" value="prepayment">
+          {custom ? "Create retainer invoice" : "Create prepayment invoice"}
+        </button>}{" "}
+        {(!custom || !b.paidCents) && <button name="kind" value="full">
           Create full invoice
-        </button>{" "}
-        <button name="kind" value="balance">
+        </button>}{" "}
+        {(!custom || b.paidCents > 0) && <button name="kind" value="balance">
           Collect remaining balance
-        </button>
-      </Form>
+        </button>}
+      </Form>}
       {["quote_review","quote_offered"].includes(b.status) && <section><h2>Quote & travel approval</h2><p>The customer cannot pay until they accept your quote. No date is held during review.</p><Form method="post"><label>Experience amount <input name="base" inputMode="decimal" required defaultValue={((d.quoteReview?.baseCents || b.totalCents)/100).toFixed(2)}/></label><label>Travel amount <input name="travel" inputMode="decimal" required defaultValue={((d.quoteReview?.travelCents || 0)/100).toFixed(2)}/></label><label>Quote details and travel approval<textarea name="quoteNotes" maxLength={4000} required defaultValue={d.quoteReview?.notes || ""}/></label><button name="op" value="offer_quote">Save quote for customer acceptance</button></Form><p>Generate a private portal link above to share the quote. Email delivery depends on sender setup.</p></section>}
       {["pending","offered"].includes(d.changeRequest?.status) && <section style={{background:"#f3f2e9",padding:24,borderRadius:12,margin:"24px 0"}}><h2>{d.changeRequest.kind==="reschedule"?"Reschedule request":"Cancellation request"}</h2><p>Current date: <strong>{b.weddingDate}</strong>{d.changeRequest.kind==="reschedule" && <> · Requested date: <strong>{d.changeRequest.date}</strong></>}</p><p>{d.changeRequest.reason}</p>{d.changeRequest.status==="pending"?<Form method="post"><input type="hidden" name="requestId" value={d.changeRequest.id}/><button name="op" value="approve_change">{d.changeRequest.kind==="reschedule"?"Approve requested date":"Approve cancellation"}</button><button name="op" value="decline_change">Decline request</button></Form>:<p>Offered {d.changeRequest.offeredDate} · awaiting customer acceptance.</p>}{d.changeRequest.kind==="reschedule" && <details><summary>Offer a different date</summary><Form method="post"><input type="hidden" name="requestId" value={d.changeRequest.id}/><label>Alternative date<input type="date" name="offeredDate" required/></label><button name="op" value="offer_date">Send date offer</button></Form><p>The original date stays reserved. Availability is checked again when the customer accepts.</p></details>}{d.changeRequest.kind==="cancel" && <p>Refunds are reviewed separately.</p>}</section>}
       <section style={{background:"#fff",padding:20,borderRadius:12,margin:"20px 0"}}><h2>Google Calendar</h2><p>{!loaded.calendar.connected?"Direct sync is not connected.":loaded.calendar.entry?.status==="synced"?"Calendar synced":loaded.calendar.entry?.status==="removed"?"Removed from calendar":loaded.calendar.entry?.status==="failed"?"Sync failed — automatic retry scheduled":b.status==="confirmed"?"Waiting to sync":"Appears in Google after booking confirmation"}</p>{loaded.calendar.entry?.lastSyncedAt && <p>Last synced {new Date(loaded.calendar.entry.lastSyncedAt).toLocaleString()}</p>}{loaded.calendar.entry?.error && <p>{loaded.calendar.entry.error}</p>}{loaded.calendar.connected?<Form method="post"><button name="op" value="calendar_retry">Retry calendar sync</button></Form>:<Link to="/app/calendar">Connect Google Calendar</Link>}</section>
@@ -209,10 +228,10 @@ export default function BookingEditor() {
         {d.agreement?.previousAcceptance && <p>Earlier checkbox acceptance is preserved from {d.agreement.previousAcceptance.acceptedAt}; no typed signature was recorded then.</p>}
 
         {loaded.contract && <><ContractCopy contract={loaded.contract}/><ProviderSigning contract={loaded.contract}/></>}
-        {loaded.contract?.document.serviceAgreement&&<details className="portal-card"><summary>Edit agreement details</summary><Form method="post" className="contract-sign-form">{ownerAgreementFields.map(([key,label,required])=><label key={key}>{label}<textarea name={"contract_"+key} defaultValue={d.agreement?.fields?.[key]||""} maxLength={1000} required={required}/></label>)}<label className="contract-consent"><input type="checkbox" name="useLatestTemplate" value="yes"/><span>Use the latest business contract settings for this revision.</span></label><button name="op" value="contract_details">Save agreement details</button><p>Changes to signed content retain the original and require both signatures again. Void pending invoices before making such changes.</p></Form></details>}
-        {!!d.agreement?.contractHistory?.length && <details className="contract-history"><summary>Earlier signed contracts ({d.agreement.contractHistory.length})</summary>{d.agreement.contractHistory.map((copy:any)=><details key={copy.hash}><summary>Signed revision {copy.revision} · {copy.document.weddingDate}</summary><ContractCopy contract={copy}/></details>)}</details>}
+        {loaded.contract?.document.serviceAgreement&&<details className="portal-card"><summary>Edit agreement details</summary><Form method="post" className="contract-sign-form">{ownerAgreementFields.filter(([key]) => !custom || !["eventName", "serviceEnd"].includes(key)).map(([key,label,required])=><label key={key}>{label}<textarea name={"contract_"+key} defaultValue={d.agreement?.fields?.[key]||""} maxLength={1000} required={required}/></label>)}<label className="contract-consent"><input type="checkbox" name="useLatestTemplate" value="yes"/><span>Use the latest business contract settings for this revision.</span></label><button name="op" value="contract_details">Save agreement details</button><p>Changes to signed content retain the original and require both signatures again. Void pending invoices before making such changes.</p></Form></details>}
+        {!!d.agreement?.contractHistory?.length && <details className="contract-history"><summary>Earlier signed contracts ({d.agreement.contractHistory.length})</summary>{d.agreement.contractHistory.map((copy:BookingContract)=><details key={copy.hash}><summary>Signed revision {copy.revision} · {copy.document.weddingDate}</summary><ContractCopy contract={copy}/></details>)}</details>}
       </section>
-      {d.keepsakes?.items?.length>0 && <section style={{background:"#f3f2e9",padding:24,borderRadius:12,margin:"24px 0"}}><h2>Shipped keepsakes</h2>{d.keepsakes.items.map((i:any)=><p key={i.variantId}>{i.name} · {i.variantName} · {money(keepsakeLineTotal(i))}{i.bulkPricing&&<small className="keepsake-bundle-saving">Save 15% · {money(i.bulkPricing.savingCents)} off {money(i.bulkPricing.subtotalCents)}</small>}{i.bundleDiscount&&<small style={{display:"block"}}>Save 15% · {money(i.bundleDiscount.savingCents)} off the regular {money(i.bundleDiscount.originalUnitCents)}</small>}{i.cardColor&&<small className="matching-card-summary">Card lettering color: {i.cardColor.toUpperCase()}</small>}{i.cardWording&&<small className="matching-card-summary">Matching card: {i.cardWording}</small>}</p>)}<p>Paid in full with the first wedding checkout. Fulfill these product lines in Shopify. Keepsakes, shipping and tax do not reduce the wedding balance.</p></section>}
+      {d.keepsakes?.items?.length>0 && <section style={{background:"#f3f2e9",padding:24,borderRadius:12,margin:"24px 0"}}><h2>Shipped keepsakes</h2>{d.keepsakes.items.map((i:KeepsakeItem)=><p key={i.variantId}>{i.name} · {i.variantName} · {money(keepsakeLineTotal(i))}{i.bulkPricing&&<small className="keepsake-bundle-saving">Save 15% · {money(i.bulkPricing.savingCents)} off {money(i.bulkPricing.subtotalCents)}</small>}{i.bundleDiscount&&<small style={{display:"block"}}>Save 15% · {money(i.bundleDiscount.savingCents)} off the regular {money(i.bundleDiscount.originalUnitCents)}</small>}{i.cardColor&&<small className="matching-card-summary">Card lettering color: {i.cardColor.toUpperCase()}</small>}{i.cardWording&&<small className="matching-card-summary">Matching card: {i.cardWording}</small>}</p>)}<p>Paid in full with the first wedding checkout. Fulfill these product lines in Shopify. Keepsakes, shipping and tax do not reduce the wedding balance.</p></section>}
       <h2>Payment history</h2>
       {payments.map((p) => (
         <div key={p.id}>
@@ -267,10 +286,10 @@ export default function BookingEditor() {
           </p>
         ),
       )}
-      <h2>Wedding details</h2>
+      <h2>{custom ? "Event logistics" : "Wedding details"}</h2>
       <p>Heard about us: {referralDescription(d)}</p>
       {d.phone && <p>Customer phone: {d.phone}</p>}
-      {d.preferredStartTime && <p>Preferred service start: {d.preferredStartTime}</p>}
+      {!custom && d.preferredStartTime && <p>Preferred service start: {d.preferredStartTime}</p>}
       {d.customerNotes && <p style={{whiteSpace:"pre-wrap"}}>Customer booking notes: {d.customerNotes}</p>}
       <Form method="post">
         <input type="hidden" name="op" value="details" />
@@ -281,7 +300,7 @@ export default function BookingEditor() {
           "finalGuests",
           "artworkNotes",
           "accessNotes",
-        ].map((k) => (
+        ].filter(k => !custom || k !== "finalGuests").map((k) => (
           <label key={k} style={{ display: "block", margin: 12 }}>
             {({venue:"Venue",venueContact:"Venue contact",setupTime:"Setup time",finalGuests:"Final guest count",artworkNotes:"Artwork notes",accessNotes:"Venue access notes"} as Record<string,string>)[k]}{" "}
             <input

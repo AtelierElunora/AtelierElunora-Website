@@ -1,7 +1,7 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 import type {Content,TDocumentDefinitions} from "pdfmake/interfaces";
-import {contractRows,type BookingContract} from "./booking-contract";
+import {contractPaymentNote,contractRows,type BookingContract} from "./booking-contract";
 
 pdfMake.addVirtualFileSystem(pdfFonts);
 // The document uses bundled fonts and literal text only; never fetch remote resources.
@@ -28,7 +28,7 @@ export function contractPdfDefinition(c:BookingContract,images:SignatureImages={
     }
   }else{
     for(const [label,value]of contractRows(d))content.push({text:[{text:label+": ",bold:true},value],margin:[0,0,0,7]});
-    content.push({text:"You may pay the prepayment shown above or the full booking amount. Additional tax, if applicable, appears at Shopify checkout.",margin:[0,8,0,12]});
+    content.push({text:contractPaymentNote(d),margin:[0,8,0,12]});
     if(d.bookingNotes)content.push({text:"Booking notes",style:"heading"},{text:d.bookingNotes});
     if(d.quoteNotes)content.push({text:"Approved quote notes",style:"heading"},{text:d.quoteNotes});
     content.push({text:"Booking and cancellation terms - version "+d.termsVersion,style:"heading"},{text:d.termsText,margin:[0,0,0,12]});
