@@ -1,8 +1,9 @@
 import { keepsakeLineTotal, keepsakeSavings, type BulkPricing, type KeepsakeBundleDiscount } from "./wedding-keepsakes";
 import { designDescription, type SaveDateSummary } from "./save-date-design";
-import type {ServiceAgreement} from "./event-agreement";
+import type {ContractEvent, ServiceAgreement} from "./event-agreement";
 export const SIGNATURE_CONSENT = "I have reviewed this contract, agree to its terms, and intend my typed name to be my electronic signature. I can print or save a copy.";
 export type ContractDocument = {
+  customEvent?: ContractEvent;
   keepsakes?: { items: {name:string;variantName:string;unitCents:number;quantity:number;note:string;bulkPricing?:BulkPricing;bundleDiscount?:KeepsakeBundleDiscount;personalization?:SaveDateSummary;cardWording?:string;cardColor?:string}[]; subtotalCents:number };
   templateVersion: 1|2; serviceAgreement?:ServiceAgreement; reference: string; business: string; customerName: string; customerEmail: string;
   phone: string; weddingDate: string; venue: string; preferredStartTime: string; guests: number;
@@ -25,18 +26,65 @@ export function contractReadyForPayment(c:BookingContract|null|undefined){
 }
 export const contractMoney = (cents: number, currency: string) =>
   new Intl.NumberFormat("en-US", {style:"currency",currency}).format(cents / 100);
+export function contractPaymentNote(d: ContractDocument, print = false) {
+  if (d.customEvent?.adjustmentPaidCents) {
+    return d.balanceCents
+      ? "No additional retainer is due. Pay only the remaining balance plus any applicable tax at Shopify checkout."
+      : "Paid in full. No additional payment is due for this revision.";
+  }
+  if (d.customEvent) {
+    if (d.prepaymentPercent === 100) {
+      return "Full payment is due at Shopify checkout, plus any applicable tax.";
+    }
+    return "You may pay the retainer shown above or the full booking amount. Additional tax, if applicable, appears at Shopify checkout.";
+  }
+  return print
+    ? "Payment options: pay the prepayment shown above, or the full booking amount. Additional tax, if applicable, appears at Shopify checkout."
+    : "You may pay the prepayment shown above or the full booking amount. Additional tax, if applicable, appears at Shopify checkout.";
+}
 export function contractRows(d: ContractDocument): [string,string][] {
   const money = (n: number) => contractMoney(n,d.currency);
+  const event = d.customEvent;
+  const eventRows: [string,string][] = [];
+  if (event) {
+    if (event.mailingAddress) eventRows.push(["Mailing address", event.mailingAddress]);
+    if (event.entitySigner) eventRows.push(["Authorized signer and title", event.entitySigner]);
+    if (event.eventDayContact) eventRows.push(["Event-day contact", event.eventDayContact]);
+    eventRows.push(["Event type", event.type], ["Event name", event.name]);
+    if (event.celebrants?.length) eventRows.push(["Celebrating", event.celebrants.join(" & ")]);
+  }
+  const serviceRows: [string,string][] = event
+    ? [["Live service (venue local time)", event.start+" – "+event.end+" ("+event.duration+")"]]
+    : [["Preferred service start",d.preferredStartTime || "To be confirmed"]];
+  const termsRows: [string,string][] = [];
+  if (event) {
+    termsRows.push(["Included services", event.inclusions]);
+    if (event.priceTerms) termsRows.push(["Agreed pricing and guest-count terms", event.priceTerms]);
+    if (event.specialTerms) termsRows.push(["Special terms", event.specialTerms]);
+  }
+  const paymentRows: [string,string][] = [];
+  if (event?.adjustmentPaidCents) {
+    paymentRows.push(["Payments already credited", money(event.adjustmentPaidCents)], ["Remaining balance", money(d.balanceCents)]);
+    if (d.balanceCents) paymentRows.push(["Balance deadline",d.balanceDueDate || "To be confirmed"]);
+  } else if (event && d.prepaymentPercent === 100) {
+    paymentRows.push(["Full payment (100%)", money(d.totalCents)]);
+  } else {
+    paymentRows.push(
+      [(event ? "Retainer" : "Prepayment option")+" ("+d.prepaymentPercent+"%)", money(d.prepaymentCents)],
+      [event ? "Balance after retainer" : "Balance after prepayment", money(d.balanceCents)],
+      ["Balance deadline", d.balanceCents===0 ? "No balance after full prepayment" : d.balanceDueDate || "To be confirmed"],
+    );
+  }
   return [
     ["Customer",d.customerName],["Email",d.customerEmail],["Phone",d.phone || "Not supplied"],
+    ...eventRows,
     ["Celebration date",d.weddingDate],["Venue and address",d.venue || "To be confirmed"],
-    ["Preferred service start",d.preferredStartTime || "To be confirmed"],
+    ...serviceRows,
     ["Guest count",d.guests?String(d.guests):"To be confirmed"],["Collection",d.collection],
+    ...termsRows,
     ...d.extras.map(e => [e.name + " × " + e.quantity,money(e.unitCents * e.quantity)] as [string,string]),
     [d.keepsakes ? "Wedding service total" : "Booking total",money(d.totalCents)],
-    ["Prepayment option ("+d.prepaymentPercent+"%)",money(d.prepaymentCents)],
-    ["Balance after prepayment",money(d.balanceCents)],
-    ["Balance deadline",d.balanceCents===0?"No balance after full prepayment":d.balanceDueDate || "To be confirmed"],
+    ...paymentRows,
     ...(d.keepsakes ? keepsakeContractRows(d) : []),
   ];
 }
@@ -60,7 +108,7 @@ export function contractPlainText(c: BookingContract) {
   const d=c.document;
   return [d.business+" · Booking contract","Booking reference: "+d.reference,"Contract revision: "+c.revision,
     ...contractRows(d).map(([label,value])=>label+": "+value),
-    "Payment options: pay the prepayment shown above, or the full booking amount. Additional tax, if applicable, appears at Shopify checkout.",
+    contractPaymentNote(d, true),
     ...(d.bookingNotes?["Booking notes: "+d.bookingNotes]:[]),
     ...(d.quoteNotes?["Approved quote notes: "+d.quoteNotes]:[]),
     "Booking and cancellation terms · version "+d.termsVersion,d.termsText,
@@ -72,8 +120,8 @@ const htmlEscapes:Record<string,string>={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"
 const escapeHtml = (s: unknown) => String(s).replace(/[&<>"']/g,ch=>htmlEscapes[ch]);
 export function contractPrintHtml(c: BookingContract) {
   if(c.document.serviceAgreement)return serviceAgreementPrintHtml(c);
-  const d=c.document, rows=contractRows(d).map(([label,value])=>"<tr><th>"+escapeHtml(label)+"</th><td>"+escapeHtml(value)+"</td></tr>").join("");
-  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atelier Elunora booking contract</title><style>body{max-width:760px;margin:40px auto;padding:24px;color:#454734;background:#fffefa;font:15px/1.65 Arial,sans-serif}h1,h2{font-family:Georgia,serif;font-weight:normal}header{border-bottom:1px solid #d9d5c4;padding-bottom:24px}small{overflow-wrap:anywhere}table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:9px 4px;border-bottom:1px solid #e9e5da}th{width:42%;font-weight:normal}section{margin:26px 0}.terms{white-space:pre-wrap}.signature{padding:20px;background:#efeddf;border:1px solid #d9d5c4}footer{font-size:11px;overflow-wrap:anywhere}@page{margin:18mm}@media print{body{margin:0;padding:0;background:white}tr,.signature{break-inside:avoid}h2{break-after:avoid}}</style></head><body><header><p>ATELIER ELUNORA</p><h1>Your celebration, in writing.</h1><p>Booking contract · revision '+c.revision+'</p><small>Reference '+escapeHtml(d.reference)+'</small></header><section><table>'+rows+'</table><p>Payment options: pay the prepayment shown above, or the full booking amount. Additional tax, if applicable, appears at Shopify checkout.</p></section>'+(d.bookingNotes?'<section><h2>Booking notes</h2><p class="terms">'+escapeHtml(d.bookingNotes)+'</p></section>':'')+(d.quoteNotes?'<section><h2>Approved quote notes</h2><p class="terms">'+escapeHtml(d.quoteNotes)+'</p></section>':'')+'<section><h2>Booking and cancellation terms</h2><p>Terms version '+d.termsVersion+'</p><div class="terms">'+escapeHtml(d.termsText)+'</div></section><section class="signature"><h2>'+(c.signature?'Electronically signed':'Awaiting signature')+'</h2>'+(c.signature?'<p>'+escapeHtml(c.signature.name)+'</p><p>'+escapeHtml(c.signature.email)+'<br>'+escapeHtml(c.signature.signedAt)+'</p><p>'+escapeHtml(c.signature.consent)+'</p>':'<p>This copy has not been electronically signed.</p>')+'</section><footer>Document SHA-256: '+escapeHtml(c.hash)+'</footer></body></html>';
+  const d=c.document, rows=contractRows(d).map(([label,value])=>"<tr><th>"+escapeHtml(label)+"</th>"+(d.customEvent?'<td class="terms">':"<td>")+escapeHtml(value)+"</td></tr>").join("");
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atelier Elunora booking contract</title><style>body{max-width:760px;margin:40px auto;padding:24px;color:#454734;background:#fffefa;font:15px/1.65 Arial,sans-serif}h1,h2{font-family:Georgia,serif;font-weight:normal}header{border-bottom:1px solid #d9d5c4;padding-bottom:24px}small{overflow-wrap:anywhere}table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:9px 4px;border-bottom:1px solid #e9e5da}th{width:42%;font-weight:normal}section{margin:26px 0}.terms{white-space:pre-wrap}.signature{padding:20px;background:#efeddf;border:1px solid #d9d5c4}footer{font-size:11px;overflow-wrap:anywhere}@page{margin:18mm}@media print{body{margin:0;padding:0;background:white}tr,.signature{break-inside:avoid}h2{break-after:avoid}}</style></head><body><header><p>ATELIER ELUNORA</p><h1>Your celebration, in writing.</h1><p>Booking contract · revision '+c.revision+'</p><small>Reference '+escapeHtml(d.reference)+'</small></header><section><table>'+rows+'</table><p>'+escapeHtml(contractPaymentNote(d,true))+'</p></section>'+(d.bookingNotes?'<section><h2>Booking notes</h2><p class="terms">'+escapeHtml(d.bookingNotes)+'</p></section>':'')+(d.quoteNotes?'<section><h2>Approved quote notes</h2><p class="terms">'+escapeHtml(d.quoteNotes)+'</p></section>':'')+'<section><h2>Booking and cancellation terms</h2><p>Terms version '+d.termsVersion+'</p><div class="terms">'+escapeHtml(d.termsText)+'</div></section><section class="signature"><h2>'+(c.signature?'Electronically signed':'Awaiting signature')+'</h2>'+(c.signature?'<p>'+escapeHtml(c.signature.name)+'</p><p>'+escapeHtml(c.signature.email)+'<br>'+escapeHtml(c.signature.signedAt)+'</p><p>'+escapeHtml(c.signature.consent)+'</p>':'<p>This copy has not been electronically signed.</p>')+'</section><footer>Document SHA-256: '+escapeHtml(c.hash)+'</footer></body></html>';
 }
 
 function serviceAgreementPrintHtml(c:BookingContract){

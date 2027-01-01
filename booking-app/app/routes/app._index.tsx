@@ -1,3 +1,6 @@
+import { CustomBookingForm, PrivateBookingLink } from "../CustomBookingForm";
+import { serviceWindow } from "../custom-event";
+import { eventAgreementSettings } from "../event-agreement";
 import BookingSettings from "../BookingSettings";
 import { useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
@@ -10,8 +13,8 @@ import {
 } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import { amount, parseConfig } from "../booking-rules";
-import { createBooking, locked } from "../booking.server";
+import { amount, bookingToday, parseConfig } from "../booking-rules";
+import { createCustomBooking, details, locked, requireOrigin } from "../booking.server";
 import { enablePaymentWebhooks } from "../payment.server";
 import {
   importBookings,
@@ -44,7 +47,19 @@ export async function loader({ request }: LoaderFunctionArgs) {
     emailEnabled: process.env.BOOKING_EMAIL_ENABLED === "true",
     settings:{...settings,configJson:JSON.stringify(parseConfig(settings.configJson))},
     config: parseConfig(settings.configJson),
-    bookings,
+    today: bookingToday(),
+    fullAgreement: eventAgreementSettings(JSON.parse(settings.configJson).eventAgreement).enabled,
+    bookings: bookings.map(({detailsJson, ...booking}) => {
+      const d = details({detailsJson});
+      const contract = d.agreement?.contract;
+      const step = d.agreement?.signatureRequired && !contract?.signature ? "Awaiting client signature"
+        : contract?.document.serviceAgreement?.requiresProviderSignature && !contract.providerSignature
+          ? "Awaiting your countersignature" : "";
+      return {...booking, event: d.customEvent?.name as string | undefined,
+        celebrating: d.customEvent?.celebrants?.join(" & ") as string | undefined,
+        window: d.customEvent ? serviceWindow(d.customEvent) : "",
+        step, expired: booking.status === "hold" && !(Date.parse(d.holdExpiresAt) > Date.now())};
+    }),
     reminders: await reminderDrafts(session.shop),
     shop: session.shop,
     appUrl: process.env.SHOPIFY_APP_URL,
@@ -70,19 +85,12 @@ export async function action({ request }: ActionFunctionArgs) {
       return { success: "Shopify payment notifications enabled." };
     }
     if (op === "create") {
-      const { booking, portalToken } = await createBooking(session.shop, {
-        name: String(form.get("name") || ""),
-        email: String(form.get("email") || ""),
-        venue: String(form.get("venue") || ""),
-        weddingDate: String(form.get("date") || ""),
-        guests: Number(form.get("guests") || 1),
-        addons: {},
-        totalCents: amount(form.get("total")),
-        accepted: false,
-        source: "owner",
-      });
+      requireOrigin(request);
+      const { booking, portalToken } = await createCustomBooking(session.shop, form);
       return {
-        success: "Booking created with a 15-minute date hold.",
+        success: "Private booking link created.",
+        bookingId: booking.id,
+        expires: String(details(booking).holdExpiresAt),
         url:
           process.env.SHOPIFY_APP_URL +
           "/portal/" +
@@ -201,6 +209,8 @@ export async function action({ request }: ActionFunctionArgs) {
 export default function BookingStudio() {
   const {
       settings,
+      today,
+      fullAgreement,
       config,
       bookings,
       reminders,
@@ -214,17 +224,17 @@ export default function BookingStudio() {
   const [bookingSearch, setBookingSearch] = useState("");
   const [bookingFilter, setBookingFilter] = useState("all");
   const visibleBookings = bookings.filter(b => {
-    const matches = `${b.customerName} ${b.customerEmail} ${b.weddingDate} ${b.venue}`.toLowerCase().includes(bookingSearch.trim().toLowerCase());
-    return matches && (bookingFilter === "all" || (bookingFilter === "confirmed" ? b.status === "confirmed" : bookingFilter === "balance" ? b.status === "confirmed" && b.paidCents < b.totalCents : b.status === bookingFilter));
+    const matches = `${b.customerName} ${b.customerEmail} ${b.event || ""} ${b.celebrating || ""} ${b.weddingDate} ${b.venue}`.toLowerCase().includes(bookingSearch.trim().toLowerCase());
+    return matches && (bookingFilter === "all" || (bookingFilter === "confirmed" ? b.status === "confirmed" : bookingFilter === "balance" ? b.status === "confirmed" && b.paidCents < b.totalCents : bookingFilter === "pending" ? ["pending","hold"].includes(b.status) : b.status === bookingFilter));
   });
   const bookingMoney = (cents: number) => new Intl.NumberFormat("en-US", {style: "currency", currency: config.currency}).format(cents / 100);
-  const statusLabel = (status: string) => ({pending:"Awaiting payment", confirmed:"Confirmed", cancelled:"Cancelled", quote_review:"Quote review", quote_offered:"Quote offered", waitlist:"Waitlist", review:"Needs review"}[status] || status.replaceAll("_", " "));
+  const statusLabel = (status: string) => ({hold:"Awaiting payment", pending:"Awaiting payment", confirmed:"Confirmed", cancelled:"Cancelled", quote_review:"Quote review", quote_offered:"Quote offered", waitlist:"Waitlist", review:"Needs review"}[status] || status.replaceAll("_", " "));
   return (
     <main
       style={{
         background: "#F4F2EF",
         color: "#4A4B36",
-        padding: 32,
+        padding: "clamp(12px, 3vw, 32px)",
         minHeight: "100vh",
         fontFamily: "Arial,sans-serif",
       }}
@@ -238,7 +248,7 @@ export default function BookingStudio() {
         ATELIER ELUNORA · BOOKING STUDIO
       </p>
       <h1 style={{ fontFamily: "Georgia,serif", fontWeight: 400 }}>
-        Wedding bookings
+        Event bookings
       </h1>
       <p>
         {shop===liveBookingShop ? "Live booking studio · One place for your dates, payments and customer requests." : "Development store testing."}
@@ -247,24 +257,18 @@ export default function BookingStudio() {
         <div role="status">
           {"error" in result ? (
             result.error
-          ) : "success" in result ? (
-            <p>
-              {result.success}
-              {"url" in result && (
-                <a href={result.url} target="_blank" rel="noreferrer">
-                  {" "}
-                  Open private booking link
-                </a>
-              )}
-            </p>
-          ) : null}
+          ) : result.url ? (
+            <PrivateBookingLink key={result.bookingId} url={result.url} id={result.bookingId} expires={result.expires} />
+          ) : result.success}
         </div>
       )}
+      <CustomBookingForm key={result?.bookingId || "new"} settings={settings} config={config}
+        today={today} fullAgreement={fullAgreement} busy={navigation.state !== "idle"} />
       <section aria-labelledby="booking-list-heading" style={{background:"#fffefa", padding:24, border:"1px solid #D6D2BC", borderRadius:6, marginBottom:24}}>
         <h2 id="booking-list-heading">Your bookings <small>({bookings.length})</small></h2>
         <div style={{display:"flex", flexWrap:"wrap", gap:16, alignItems:"end", marginBottom:20}}>
-          <label style={{flex:"1 1 240px"}}>Search bookings<input type="search" value={bookingSearch} onChange={e=>setBookingSearch(e.target.value)} placeholder="Name, email, wedding date or venue" style={{display:"block", width:"100%", padding:12, marginTop:6}}/></label>
-          <label>Show<select value={bookingFilter} onChange={e=>setBookingFilter(e.target.value)} style={{display:"block", padding:12, marginTop:6}}><option value="all">All bookings</option><option value="confirmed">Confirmed</option><option value="balance">Balance outstanding</option><option value="pending">Awaiting payment</option><option value="quote_review">Quote review</option><option value="quote_offered">Quote offered</option><option value="waitlist">Waitlist</option><option value="cancelled">Cancelled</option></select></label>
+          <label style={{flex:"1 1 240px"}}>Search bookings<input type="search" value={bookingSearch} onChange={e=>setBookingSearch(e.target.value)} placeholder="Name, email, event, date or venue" style={{display:"block", width:"100%", padding:12, marginTop:6}}/></label>
+          <label>Show<select value={bookingFilter} onChange={e=>setBookingFilter(e.target.value)} style={{display:"block", padding:12, marginTop:6}}><option value="all">All bookings</option><option value="confirmed">Confirmed</option><option value="balance">Balance outstanding</option><option value="pending">Awaiting signature or payment</option><option value="quote_review">Quote review</option><option value="quote_offered">Quote offered</option><option value="waitlist">Waitlist</option><option value="cancelled">Cancelled</option></select></label>
         </div>
         <p role="status">{visibleBookings.length} {visibleBookings.length === 1 ? "booking" : "bookings"} shown</p>
         {!bookings.length ? <p>No bookings yet. New bookings will appear here.</p> : !visibleBookings.length ? <p>No bookings match your search or filter.</p> : <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,320px),1fr))", gap:16}}>{visibleBookings.map(b=><article key={b.id} style={{border:"1px solid #D6D2BC", borderRadius:6, padding:20, background:"#F4F2EF"}}>
@@ -272,7 +276,8 @@ export default function BookingStudio() {
           <h3 style={{margin:"8px 0"}}><Link to={"/app/booking/"+b.id}>{b.customerName}</Link></h3>
           <p style={{overflowWrap:"anywhere"}}>{b.customerEmail}</p>
           {b.venue && <p style={{overflowWrap:"anywhere"}}>{b.venue}</p>}
-          <p><strong>{statusLabel(b.status)}</strong></p>
+          {b.event && <p style={{overflowWrap:"anywhere"}}>{b.event}{b.celebrating && <> · {b.celebrating}</>}<br/>{b.window}</p>}
+          <p><strong>{b.expired ? "Hold expired · recheck availability" : (["hold", "confirmed"].includes(b.status) && b.step) || statusLabel(b.status)}</strong></p>
           <p>{b.paidCents >= b.totalCents && b.totalCents > 0 ? "Paid in full" : b.paidCents > 0 ? "Partially paid" : "No payment received"} · {bookingMoney(b.paidCents)} paid<br/><strong>{bookingMoney(Math.max(0,b.totalCents-b.paidCents))} remaining</strong></p>
           <Link to={"/app/booking/"+b.id} style={{display:"inline-block", padding:"12px 16px", background:"#4A4B36", color:"#fff", borderRadius:4}}>View booking & payments</Link>
         </article>)}</div>}
@@ -281,29 +286,6 @@ export default function BookingStudio() {
       <BookingSettings key={String(settings.updatedAt)} settings={settings} config={config} busy={navigation.state!=="idle"}/>
       <p><Link to="/app/calendar">Connect Google Calendar</Link></p>
       <section>
-        <h3>Create a booking</h3>
-        <Form method="post">
-          <input type="hidden" name="op" value="create" />
-          <div style={{ display: "grid", gap: 12, maxWidth: 600 }}>
-            <input name="name" placeholder="Customer name" required />
-            <input name="email" type="email" placeholder="Email" required />
-            <input name="date" type="date" required />
-            <input name="venue" placeholder="Venue" required />
-            <input
-              name="guests"
-              type="number"
-              min={1}
-              placeholder="Guests"
-              required
-            />
-            <input
-              name="total"
-              placeholder="Agreed total, e.g. 1000.00"
-              required
-            />
-            <button>Create date hold</button>
-          </div>
-        </Form>
         <Form method="post">
           <button name="op" value="webhooks">
             Enable Shopify payment notifications

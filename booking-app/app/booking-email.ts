@@ -1,3 +1,4 @@
+import { serviceWindow, type CustomEventDetails } from "./custom-event";
 const darkRules=[
  ['.email-page','background-color:#22251F!important;'],
  ['.email-card,.email-content','background-color:#30342B!important;border-color:#626754!important;'],
@@ -12,7 +13,7 @@ const darkStyles=darkRules.map(([selector,rule])=>`${selector}{${rule}}`).join('
 const outlookDarkStyles=darkRules.map(([selector,rule])=>`${selector.split(',').flatMap(s=>['[data-ogsc] '+s,'[data-ogsb] '+s]).join(',')}{${rule}}`).join('');
 export const emailStyles=`:root{color-scheme:light dark;supported-color-schemes:light dark;}a[x-apple-data-detectors],#MessageViewBody a{color:inherit!important;text-decoration:none!important;font:inherit!important;}@media(prefers-color-scheme:dark){${darkStyles}}${outlookDarkStyles}`;
 const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]!);
-export function bookingEmail(kind:string,b:{customerName:string;weddingDate:string;balanceDueDate:string|null;totalCents:number;paidCents:number;status:string},d:{followupStopUrl?:string;keepsakes?:{subtotalCents:number};keepsakeReceipts?:Record<string,{creditCents:number}>;gallery?:{url:string};currency:string;quoteReview?:{notes:string};changeRequest?:{kind:string;status:string;offeredDate?:string}},link:string){
+export function bookingEmail(kind:string,b:{customerName:string;weddingDate:string;balanceDueDate:string|null;totalCents:number;paidCents:number;status:string},d:{customEvent?:CustomEventDetails;followupStopUrl?:string;keepsakes?:{subtotalCents:number};keepsakeReceipts?:Record<string,{creditCents:number}>;gallery?:{url:string};currency:string;quoteReview?:{notes:string};changeRequest?:{kind:string;status:string;offeredDate?:string}},link:string){
  const money=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:d.currency}).format(n/100);
  const date=(s:string|null)=>{if(!s)return 'See your booking';const parsed=new Date(s+'T12:00:00Z');return Number.isNaN(parsed.getTime())?s:new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}).format(parsed);};
  const left=Math.max(0,b.totalCents-b.paidCents),remaining=money(left);
@@ -35,6 +36,19 @@ export function bookingEmail(kind:string,b:{customerName:string;weddingDate:stri
  if(kind==='confirmation'&&d.keepsakes){
    rows=[['Celebration date',date(b.weddingDate)],['Wedding service total',money(b.totalCents)],['Paid toward wedding',money(b.paidCents)],['Remaining wedding balance',left?remaining:'Paid in full'],['Keepsakes paid',money(Object.values(d.keepsakeReceipts||{}).reduce((n,r)=>n+r.creditCents,0))]];
    note+=(note?' ':'')+'Your keepsake purchase is separate from the wedding balance. Shipping and tax are itemized on your Shopify receipt.';
+ }
+ if (d.customEvent) {
+   if (kind === "balance") {
+     subject = "Your Atelier Elunora event balance";
+     eyebrow = "YOUR EVENT BOOKING";
+   }
+   if (kind === "confirmation") {
+     subject = "Your Atelier Elunora event booking is confirmed";
+     heading = "Your date is reserved.";
+     message = "We’re delighted to be part of your celebration. You can review your agreement, payment history and event details through your private booking link.";
+   }
+   rows.unshift(["Event", d.customEvent.name], ["Service time", serviceWindow(d.customEvent)]);
+   if (d.customEvent.celebrants?.length) rows.splice(1, 0, ["Celebrating", d.customEvent.celebrants.join(" & ")]);
  }
  const expiry=kind.startsWith('lead_followup_')?'This private inquiry link expires in 14 days.':kind==='gallery'?'Your gallery is private and requires sign-in.':'This private link expires in 30 days.';
  const summary=rows.map(([name,value])=>`${name}: ${value}`).join('\n');
