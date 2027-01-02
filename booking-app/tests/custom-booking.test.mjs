@@ -227,6 +227,42 @@ test("manual sales tax stays inside the agreed amount on full and split checkout
   }
 });
 
+test("an owner can correct only the phone on an unsigned custom agreement without reissuing its link", async()=>{
+  const {booking:b,portalToken:t}=await createCustomBooking(shop,input({
+    phone:"",date:day(88),holdMinutes:4320,includeSalesTax:"yes",includedTaxRate:"7.75",
+  }));
+  const d=details(b);
+  const correct=(row,phone,portal=false)=>updateBooking(shop,b.id,"correct_custom_phone",form({
+    phone,contractHash:contract(row).hash,guests:"50",total:"32",holdMinutes:"15",terms:"Different",
+  }),portal);
+  const number="(202) 555-0186";
+  await assert.rejects(correct(b,number,true),/Owner/);
+  for (const bad of ["","123","other","000\n1111111","+1".repeat(21)])
+    await assert.rejects(correct(b,bad),/phone/);
+  const pending=await db.bookingPayment.create({data:{
+    shop,bookingId:b.id,kind:"prepayment",currency:"USD",amountCents:52350,expectedGrandTotalCents:52350,
+  }});
+  await assert.rejects(correct(b,number),/invoices/);
+  await db.bookingPayment.update({where:{id:pending.id},data:{status:"failed"}});
+  await correct(b,number);
+  const edited=await portalBooking(b.id,t);
+  const post=details(edited);
+  assert.equal(post.phone,number);
+  assert.deepEqual(contract(edited).document,{...contract(b).document,phone:number});
+  assert.equal(contract(edited).signature,null);
+  assert.equal(contract(edited).revision,contract(b).revision+1);
+  for(const key of ["holdExpiresAt","portalExpiresAt","portalHash","customEvent","prepaymentPercent","currency"])
+    assert.deepEqual(post[key],d[key]);
+  for(const key of ["paidCents","totalCents","balanceDueDate","weddingDate","status","customerEmail","customerName"])
+    assert.equal(edited[key],b[key]);
+  assert.equal(await db.bookingMail.count({where:{shop,bookingId:b.id}}),0);
+  await assert.rejects(correct(b,"(202) 555-0173"),/changed/);
+  await assert.rejects(signBookingContract(shop,b.id,signature(b),t),/changed/);
+  await signBookingContract(shop,b.id,signature(edited),t);
+  await assert.rejects(correct(edited,"(202) 555-0173"),/unsigned/);
+  assert.equal(contract(await portalBooking(b.id,t)).document.phone,number);
+});
+
 test("full agreement allows only a missing address, freezes reviewed terms, requires owner countersignature",async()=>{
   await db.bookingSettings.update({where:{shop},data:{configJson:JSON.stringify({eventAgreement:profile})}});
   const fields = {date:day(22),balanceDueDate:day(15),agreementMode:"full",contract_specialTerms:"Agreed travel included."};

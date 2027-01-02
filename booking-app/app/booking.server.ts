@@ -369,7 +369,25 @@ export async function updateBooking(
       d = details(b);
     let data: Prisma.WeddingBookingUpdateInput = {};
     let text = "";
-    if (op === "revise_custom_price") {
+    if (op === "correct_custom_phone") {
+      const agreement = d.agreement;
+      const stored = agreement?.contract;
+      if (!d.customEvent || d.source !== "owner" || b.status !== "hold" || b.paidCents ||
+          !stored || !agreement.signatureRequired || agreement.acceptedAt || stored.signature || stored.providerSignature)
+        throw Error("The client phone can only be corrected on an unsigned, unpaid custom booking.");
+      const current = currentContract(b,d);
+      if (!current || current.signature || current.hash !== stored.hash || current.hash !== form.get("contractHash"))
+        throw Error("The agreement changed. Refresh the page before correcting the phone number.");
+      if (await tx.bookingPayment.count({where:{shop, bookingId:id, OR:[
+        {status:{notIn:["void","failed"]}}, {receivedCents:{gt:0}},
+      ]}})) throw Error("Review existing invoices before correcting the phone number.");
+      const phone = cleanText(form.get("phone"), "the client phone number", 40, true);
+      if (!/^\+?[\d ().-]+$/.test(phone) || !/^\d{7,15}$/.test(phone.replace(/\D/g,"")))
+        throw Error("Check the phone number, including the area code.");
+      if (d.phone === phone) throw Error("The booking already has this phone number.");
+      d.phone = phone;
+      text = "Booking client phone corrected on the unsigned agreement.";
+    } else if (op === "revise_custom_price") {
       if (!d.customEvent || d.source !== "owner" || !["hold", "confirmed"].includes(b.status))
         throw Error("Only active custom bookings can be revised.");
       const previous = currentContract(b, d);
