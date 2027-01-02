@@ -1,3 +1,4 @@
+import { includedTaxCents, taxRateLabel } from "../included-tax";
 import { CustomEventSummary } from "../CustomEventSummary";
 import type { CustomEventDetails } from "../custom-event";
 import { keepsakeLineTotal, type KeepsakeItem } from "../wedding-keepsakes";
@@ -225,6 +226,8 @@ export default function Portal() {
     remaining = Math.max(0, b.totalCents - b.paidCents);
   const awaitingProvider=!!terms.contract?.document.serviceAgreement && !!terms.contract.signature && !contractReadyForPayment(terms.contract);
   const custom = terms.customEvent;
+  const rate = custom?.includedTaxBps;
+  const includedTax = rate ? includedTaxCents(b.totalCents, rate) : 0;
   const needsAddress = !!custom && b.status === "hold" && !terms.contract?.signature &&
     !!terms.contract?.document.serviceAgreement && !terms.agreement?.fields?.mailingAddress;
   const readyToPay = remaining > 0 &&
@@ -266,8 +269,14 @@ export default function Portal() {
   }
   const paymentPanel = (
     <>
-      <section id="event-payment" className="portal-card"><h2>At a glance</h2><div className="payment-summary">
-        <div><span>Experience total</span><strong>{money(b.totalCents)}</strong></div>
+      <section id="event-payment" className="portal-card"><h2>At a glance</h2>
+      {rate && <div className="payment-summary" style={{ marginBottom: 16 }}>
+        <div><span>Service before tax</span><strong>{money(b.totalCents - includedTax)}</strong></div>
+        <div><span>Sales tax ({taxRateLabel(rate)})</span><strong>{money(includedTax)}</strong></div>
+        <div><span>Total including tax</span><strong>{money(b.totalCents)}</strong></div>
+      </div>}
+      <div className="payment-summary">
+        {!rate && <div><span>Experience total</span><strong>{money(b.totalCents)}</strong></div>}
         <div><span>Paid toward booking</span><strong>{money(b.paidCents)}</strong></div>
         <div><span>{["quote_review","quote_offered","waitlist"].includes(b.status)?"Proposed balance":"Remaining balance"}</span><strong>{money(remaining)}</strong></div>
       </div>
@@ -307,7 +316,7 @@ export default function Portal() {
           </button>
         </Form>
       )}
-      <p className="muted">Payments update after Shopify confirms receipt. Any additional tax appears at checkout.</p>
+      <p className="muted">Payments update after Shopify confirms receipt. {rate ? "Sales tax is included in the amounts shown." : "Any additional tax appears at checkout."}</p>
     </>
   );
   return (

@@ -43,6 +43,43 @@ function signatures(contract) {
   return form;
 }
 
+test("included tax is part of the signed total, retainer and balance in every short contract copy", () => {
+  const d = details(false);
+  d.customEvent.includedTaxBps = 775;
+  const c = refreshContract(booking,d);
+  applyContractSignature(booking,d,signatures(c));
+  for (const copy of [contractPlainText(c),contractPrintHtml(c),JSON.stringify(contractPdfDefinition(c))]) {
+    for (const item of ["Service subtotal","$1,619.49","Sales tax included (7.75%)","$125.51",
+      "Booking total including sales tax","$1,745.00","Retainer (30%)","$523.50","$1,221.50"]) {
+      assert.ok(copy.includes(item), "Missing tax-inclusive detail: "+item);
+    }
+    assert.doesNotMatch(copy,/additional tax|plus any applicable tax|tax is calculated/i);
+  }
+  d.customEvent.includedTaxBps = 800;
+  const revised = refreshContract(booking,d);
+  assert.notEqual(revised.hash,c.hash);
+  assert.equal(contractReadyForPayment(revised),false);
+  assert.equal(d.agreement.contractHistory[0].document.customEvent.includedTaxBps,775);
+});
+
+test("tax-inclusive full payments and revisions never add more tax at checkout", () => {
+  for (const paid of [0,52350,booking.totalCents]) {
+    const d = details(false);
+    d.customEvent.includedTaxBps = 775;
+    if (paid) d.adjustmentPaidCents = paid;
+    else d.prepaymentPercent = 100;
+    const c = refreshContract(booking,d);
+    for (const copy of [contractPlainText(c),contractPrintHtml(c),JSON.stringify(contractPdfDefinition(c))]) {
+      assert.doesNotMatch(copy,/additional tax|plus any applicable tax|tax is calculated/i);
+      assert.match(copy,/Sales tax included/);
+      assert.ok(copy.includes(!paid ? "Full payment (100%)" : paid === booking.totalCents ? "Paid in full" : "$1,221.50"));
+    }
+  }
+  const full = details(true);
+  full.customEvent.includedTaxBps = 775;
+  assert.throws(()=>refreshContract(booking,full),/short custom agreement/);
+});
+
 for (const full of [false,true]) {
   const mode = full ? "full" : "legacy";
   test(mode+" optional guests of honor are separate from the client and signer", () => {
@@ -75,7 +112,10 @@ for (const full of [false,true]) {
   test(mode+" custom event presents the same schedule, scope and price in print, PDF and text", () => {
     const d = details(full);
     const c = refreshContract(booking,d);
+    assert.ok(!Object.hasOwn(c.document.customEvent,"includedTaxBps"));
     for (const copy of [contractPlainText(c), contractPrintHtml(c), JSON.stringify(contractPdfDefinition(c))]) {
+      assert.doesNotMatch(copy,/Sales tax included|Service subtotal|Booking total including sales tax/i);
+      assert.match(copy,/additional tax|tax is calculated/i);
       for (const item of ["Birthday","Test celebration","5:00 PM","10:00 PM","5 hours","2 Test Street",
         "Approval by email",d.customEvent.inclusions,d.customEvent.priceTerms,"$1,745.00","$523.50","$1,221.50"]) {
         assert.ok(copy.includes(item), "Missing in "+mode+" contract: "+item);

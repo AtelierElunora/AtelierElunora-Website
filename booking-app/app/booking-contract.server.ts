@@ -33,6 +33,10 @@ function baseDocument(b: Booking,d: any): ContractDocument {
     // Omit empty names to preserve the exact document signed before this field existed.
     const celebrants = event.celebrants?.map(name => name.trim()).filter(Boolean);
     if (celebrants?.length) document.customEvent.celebrants = celebrants;
+    if (event.includedTaxBps != null) {
+      if (d.agreement?.eventTemplate) throw Error("Included sales tax requires the short custom agreement.");
+      document.customEvent.includedTaxBps = event.includedTaxBps;
+    }
     document.preferredStartTime = document.customEvent.start;
     // Only an explicit revision records a credit. Later checkout activity
     // should never rewrite a document that the customer already signed.

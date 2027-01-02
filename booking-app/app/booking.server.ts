@@ -1,3 +1,4 @@
+import { includedTaxCents, validateTaxSplit } from "./included-tax";
 import { validateWeddingKeepsakes } from "./wedding-keepsakes.server";
 import {eventAgreementSettings,validateAgreementSettings,readAgreementFields} from "./event-agreement";
 import {currentContract,refreshContract,applyContractSignature,applyProviderSignature} from "./booking-contract.server";
@@ -160,6 +161,11 @@ export async function createBooking(
         throw Error("Booking settings changed. Reload and review the terms before creating a link.");
       if (custom.due < bookingToday() || custom.due > wedding)
         throw Error("Choose a balance deadline from today through the event date.");
+      if (custom.event.includedTaxBps != null) {
+        if (agreementProfile.enabled || c.currency !== "USD" || keepsakes)
+          throw Error("Manual sales tax requires a custom USD booking using the short agreement.");
+        validateTaxSplit(input.totalCents!, percentAmount(input.totalCents!, s.prepaymentPercent), custom.event.includedTaxBps);
+      }
       balanceDaysBefore = (Date.parse(wedding) - Date.parse(custom.due)) / 86400000;
       if (percentAmount(input.totalCents!, s.prepaymentPercent) < 1)
         throw Error("The retainer must be at least one cent.");
@@ -251,6 +257,27 @@ export async function createBooking(
     return { booking: savedBooking, portalToken: rawToken };
   });
 }
+// The last payment collects the unallocated cents of the signed tax, including
+// after a price revision. Never infer the tax split of an ambiguous payment.
+async function taxAlreadyCollected(tx: Prisma.TransactionClient, b: {id:string;shop:string;paidCents:number}, d: ReturnType<typeof details>) {
+  const receipts = await tx.bookingPayment.findMany({where:{
+    shop:b.shop, bookingId:b.id, status:"settled",
+  }});
+  let gross = 0, tax = 0;
+  for (const p of receipts) {
+    const part = d.manualTaxPayments?.[p.id];
+    if (!part || part.rateBps !== d.customEvent.includedTaxBps || p.refundedCents ||
+        p.receivedCents !== p.amountCents || !Number.isSafeInteger(part.taxCents) ||
+        part.taxCents <= 0 || part.taxCents >= p.amountCents)
+      throw Error("Review the sales tax and prior receipts before continuing.");
+    tax += part.taxCents;
+    gross += p.amountCents;
+  }
+  if (gross !== b.paidCents)
+    throw Error("Review prior payments before collecting sales tax.");
+  return tax;
+}
+
 export async function reservePayment(shop: string, id: string, kind: string) {
   return locked(shop, async (tx) => {
     const b = await tx.weddingBooking.findFirstOrThrow({ where: { id, shop } }),
@@ -305,6 +332,17 @@ export async function reservePayment(shop: string, id: string, kind: string) {
     const payment = await tx.bookingPayment.create({
       data: { shop, bookingId: id, kind, currency: d.currency, amountCents, expectedGrandTotalCents: amountCents },
     });
+    if (d.customEvent?.includedTaxBps != null) {
+      if (d.currency !== "USD" || d.keepsakes || d.source !== "owner")
+        throw Error("Review the manual sales tax settings for this booking.");
+      const rateBps = d.customEvent.includedTaxBps;
+      const prior = await taxAlreadyCollected(tx,b,d);
+      const taxCents = includedTaxCents(b.paidCents + amountCents, rateBps) - prior;
+      if (taxCents < 1 || taxCents >= amountCents)
+        throw Error("This payment needs a sales tax review.");
+      d.manualTaxPayments = {...d.manualTaxPayments, [payment.id]: {taxCents, rateBps}};
+      await tx.weddingBooking.update({where:{id},data:{detailsJson:JSON.stringify(d)}});
+    }
     if (d.keepsakes?.items?.length) {
       if (d.currency !== "USD") throw Error("Keepsake checkout requires USD. Contact Atelier Elunora.");
       const previous = await tx.bookingPayment.findMany({where:{shop,bookingId:id,status:{notIn:["void","failed"]}}});
@@ -345,6 +383,11 @@ export async function updateBooking(
         throw Error("Enter a guest count between 1 and 5,000.");
       if (totalCents < 1 || (!b.paidCents && !percentAmount(totalCents, d.prepaymentPercent)) || totalCents < b.paidCents)
         throw Error("Check the total. It must cover payments already received and allow a positive retainer.");
+      if (d.customEvent.includedTaxBps != null) {
+        const prior = await taxAlreadyCollected(tx, b, d);
+        validateTaxSplit(totalCents, b.paidCents || percentAmount(totalCents, d.prepaymentPercent),
+          d.customEvent.includedTaxBps, b.paidCents ? prior : undefined);
+      }
       const priceTerms = cleanText(form.get("priceTerms"), "guest count and price terms", 2000);
       const previousNames: string[] = d.customEvent.celebrants ?? [];
       const names = form.has("celebrant1") || form.has("celebrant2") ? readCelebrants(form) : previousNames;

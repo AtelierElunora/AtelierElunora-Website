@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Form, Link } from "react-router";
 import { amount, dueDate, percentAmount, type StudioConfig } from "./booking-rules";
+import { includedTaxCents, parseIncludedTaxRate, taxRateLabel } from "./included-tax";
 import { durationMinutes, eventTypes, holdOptions, serviceWindow } from "./custom-event";
 
 type Props = {
@@ -9,15 +10,26 @@ type Props = {
   today: string; fullAgreement: boolean; busy: boolean;
 };
 
-export function PaymentBreakdown({ total, currency, percent, paid = 0 }: {
-  total: string; currency: string; percent: number; paid?: number;
+export function IncludedTaxNotice() {
+  return <p>Use a verified sales tax rate. The booking total already includes this tax. Shopify will charge the agreed total without adding tax or reporting it as automatic sales tax. Record and report the included tax manually.</p>;
+}
+
+export function PaymentBreakdown({ total, currency, percent, paid = 0, includedTaxBps }: {
+  total: string; currency: string; percent: number; paid?: number; includedTaxBps?: number;
 }) {
   const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency }).format(n / 100);
   let cents;
   try { cents = amount(total); } catch { return <p>Enter the agreed total to see the payment split.</p>; }
   if (cents < paid) return <p role="alert">This price is below the amount already paid.</p>;
+  if (!cents) return <p>Enter a positive total.</p>;
   const credit = paid || percentAmount(cents, percent);
+  const tax = includedTaxBps ? includedTaxCents(cents, includedTaxBps) : 0;
   return <div className="event-split" aria-live="polite">
+    {includedTaxBps && <>
+      <span>Service before tax <strong>{money(cents - tax)}</strong></span>
+      <span>Sales tax ({taxRateLabel(includedTaxBps)}) <strong>{money(tax)}</strong></span>
+      <span>Total including tax <strong>{money(cents)}</strong></span>
+    </>}
     <span>{paid ? "Already paid" : percent + "% retainer"} <strong>{money(credit)}</strong></span>
     <span>Remaining balance <strong>{money(cents - credit)}</strong></span>
   </div>;
@@ -55,6 +67,20 @@ export function CelebrantFields({ names = [] }: { names?: string[] }) {
 export function CustomBookingForm({ config, settings, today, fullAgreement, busy }: Props) {
   const [start, setStart] = useState(""), [end, setEnd] = useState("");
   const [total, setTotal] = useState(""), [date, setDate] = useState("");
+  const [eventType, setEventType] = useState("");
+  const [terms, setTerms] = useState(settings.agreementText);
+  const [includeTax, setIncludeTax] = useState(false);
+  const [rate, setRate] = useState("");
+  const canIncludeTax = !fullAgreement && config.currency === "USD";
+  const taxIncluded = canIncludeTax && includeTax;
+  let includedTaxBps: number | undefined;
+  let rateError = "";
+  if (taxIncluded) {
+    try { includedTaxBps = parseIncludedTaxRate(rate); }
+    catch (err) { rateError = err instanceof Error ? err.message : "Enter the applicable sales tax rate."; }
+  }
+  const weddingWords = eventType && eventType !== "Wedding" &&
+    /\b(?:weddings?|brides?|grooms?|bridal|newlyweds?|bridegrooms?)\b/i.test(terms);
   const standardDue = date.length === 10 && date >= today ? dueDate(date, settings.balanceDaysBefore) : "";
   const earliest = dueDate(today, -config.minimumNoticeDays);
   const duration = start && end && start !== end ? durationMinutes(start, end) : 0;
@@ -81,7 +107,7 @@ export function CustomBookingForm({ config, settings, today, fullAgreement, busy
       </div>
       <h3>Event</h3>
       <div className="event-grid">
-        <label>Event type<select name="eventType" defaultValue="" required>
+        <label>Event type<select name="eventType" value={eventType} onChange={e=>setEventType(e.target.value)} required>
           <option value="" disabled>Choose a type</option>
           {eventTypes.map(type => <option key={type}>{type}</option>)}
         </select></label>
@@ -99,15 +125,28 @@ export function CustomBookingForm({ config, settings, today, fullAgreement, busy
       <label>Included services<textarea name="inclusions" rows={3} required maxLength={3000} placeholder="List the live service, extras, travel and any other inclusions." /></label>
       <label>Event-day contact (optional)<input name="contract_eventDayContact" maxLength={1000} /></label>
       <h3>Price and date hold</h3>
+      {canIncludeTax && <label>
+        <input name="includeSalesTax" type="checkbox" value="yes" checked={includeTax} onChange={e=>setIncludeTax(e.target.checked)} />
+        {" "}Include sales tax in the agreed total
+      </label>}
+      {taxIncluded && <>
+        <IncludedTaxNotice />
+        <label>Included sales tax rate (%)
+          <input name="includedTaxRate" inputMode="decimal" value={rate} onChange={e=>setRate(e.target.value)}
+            required aria-invalid={!!rate && !!rateError} />
+          {rate && rateError && <small role="alert">{rateError}</small>}
+        </label>
+      </>}
       <div className="event-grid">
-        <label>Agreed total before tax ({config.currency})<input name="total" inputMode="decimal" required value={total} onChange={e=>setTotal(e.target.value)} /></label>
+        <label>{taxIncluded ? "Agreed total including tax" : "Agreed total before tax"} ({config.currency})<input name="total" inputMode="decimal" required value={total} onChange={e=>setTotal(e.target.value)} /></label>
         <label>Balance due<input key={date} type="date" name="balanceDueDate" min={today} max={date || undefined} defaultValue={standardDue >= today ? standardDue : ""} required /></label>
         <label>Hold the date for<select name="holdMinutes" defaultValue="1440">
           {holdOptions.map(([minutes, label]) => <option key={minutes} value={minutes}>{label}</option>)}
         </select></label>
       </div>
       {standardDue && standardDue < today && <p>The usual balance deadline has passed. Choose a deadline you and the client have agreed on.</p>}
-      <PaymentBreakdown total={total} currency={config.currency} percent={settings.prepaymentPercent} />
+      {!rateError && <PaymentBreakdown total={total} currency={config.currency}
+        percent={settings.prepaymentPercent} includedTaxBps={includedTaxBps} />}
       <label>Guest count and pricing terms (optional)<textarea name="priceTerms" maxLength={2000} rows={3} placeholder="Include any final headcount deadline and prices for each guest range." />
         <small>These terms appear in the agreement. You can revise the amount manually once you have the final count.</small>
       </label>
@@ -116,11 +155,15 @@ export function CustomBookingForm({ config, settings, today, fullAgreement, busy
         ? <p>The client signs the full service agreement first. After you countersign, the same link opens checkout.</p>
         : <>
           <p>The client can pay after signing. Review the wording for package limits, wedding references, extra hours and deadlines that conflict with this quote.</p>
-          <label>Agreement for this booking only<textarea name="terms" required maxLength={50000} rows={7} defaultValue={settings.agreementText} /></label>
+          {weddingWords && <p role="alert" style={{background:"#fff1d2", padding:12, borderLeft:"4px solid #98680d"}}>
+            <strong>Check the wedding wording.</strong> You selected {eventType}. Review the agreement below and edit any terms that don’t apply to this event.
+          </p>}
+          <label>Agreement for this booking only<textarea name="terms" required maxLength={50000} rows={7}
+            value={terms} onChange={e=>setTerms(e.target.value)} /></label>
         </>}
       <label>Additional agreed terms (optional)<textarea name="contract_specialTerms" rows={2} maxLength={1000} /></label>
       <label><input name="reviewed" type="checkbox" value="yes" required /> I reviewed the event details, pricing, deadline and agreement.</label>
-      <button disabled={busy || (!!start && !!end && !duration)}>Create private booking link</button>
+      <button disabled={busy || !!rateError || (!!start && !!end && !duration)}>Create private booking link</button>
       <p><small>No invitation is sent automatically. The link lasts 30 days. After the date hold ends, availability is checked again.</small></p>
     </Form>
   </details>;

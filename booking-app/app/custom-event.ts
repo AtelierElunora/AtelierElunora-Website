@@ -1,3 +1,5 @@
+import { parseIncludedTaxRate } from "./included-tax";
+
 // Only owner-created quotes carry this snapshot. Ordinary storefront bookings use
 // the existing package and add-on rules.
 export type CustomEventDetails = {
@@ -10,6 +12,7 @@ export type CustomEventDetails = {
   inclusions: string;
   priceTerms: string;
   holdMinutes: number;
+  includedTaxBps?: number;
 };
 
 export const eventTypes = [
@@ -81,7 +84,11 @@ export function readCustomEvent(form: FormData): CustomEventDetails {
   const name = cleanText(form.get("eventName"), "the event name", 180, true);
   if (name.includes("\n")) throw Error("Enter the event name on one line.");
   const celebrants = readCelebrants(form);
+  const inclusive = form.get("includeSalesTax") === "yes";
+  if ((form.has("includeSalesTax") && !inclusive) || (!inclusive && form.get("includedTaxRate")))
+    throw Error("Confirm how you want sales tax charged for this booking.");
   return {
+    ...(inclusive ? { includedTaxBps: parseIncludedTaxRate(String(form.get("includedTaxRate") ?? "")) } : {}),
     ...(celebrants.length ? { celebrants } : {}),
     type, name, start, end, durationMinutes: durationMinutes(start, end), holdMinutes,
     inclusions: cleanText(form.get("inclusions"), "the included services", 3000, true),

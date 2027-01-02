@@ -58,6 +58,7 @@ export type ServiceAgreement = {
 export type ContractEvent = {
   type: string; name: string; start: string; end: string; duration: string;
   celebrants?: string[];
+  includedTaxBps?: number;
   inclusions: string; priceTerms: string; mailingAddress: string; entitySigner: string;
   eventDayContact: string; specialTerms: string;
   adjustmentPaidCents?: number;

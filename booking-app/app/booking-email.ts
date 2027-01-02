@@ -1,3 +1,4 @@
+import { includedTaxCents, taxRateLabel } from "./included-tax";
 import { serviceWindow, type CustomEventDetails } from "./custom-event";
 const darkRules=[
  ['.email-page','background-color:#22251F!important;'],
@@ -46,6 +47,19 @@ export function bookingEmail(kind:string,b:{customerName:string;weddingDate:stri
      subject = "Your Atelier Elunora event booking is confirmed";
      heading = "Your date is reserved.";
      message = "We’re delighted to be part of your celebration. You can review your agreement, payment history and event details through your private booking link.";
+   }
+   const rate = d.customEvent.includedTaxBps;
+   if (rate && (kind === "balance" || kind === "confirmation")) {
+     const tax = includedTaxCents(b.totalCents, rate);
+     rows = [
+       ["Celebration date", date(b.weddingDate)],
+       ["Service before tax", money(b.totalCents - tax)],
+       ["Sales tax (" + taxRateLabel(rate) + ")", money(tax)],
+       ["Total including tax", money(b.totalCents)],
+       ["Payment received", money(b.paidCents)],
+       ["Remaining balance", left ? remaining : "Paid in full"],
+     ];
+     note = left && b.balanceDueDate ? "Balance due " + date(b.balanceDueDate) + ". Sales tax is included." : "Sales tax is included.";
    }
    rows.unshift(["Event", d.customEvent.name], ["Service time", serviceWindow(d.customEvent)]);
    if (d.customEvent.celebrants?.length) rows.splice(1, 0, ["Celebrating", d.customEvent.celebrants.join(" & ")]);
