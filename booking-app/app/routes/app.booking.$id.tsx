@@ -39,7 +39,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     id = params.id!;
   try {
     const op = String(f.get("op"));
-    if (op === "contract_details" || op === "revise_custom_price") requireOrigin(request);
+    if (op === "contract_details" || op === "revise_custom_price" || op === "correct_custom_phone") requireOrigin(request);
     if(op==="countersign_contract"){requireOrigin(request);await countersignBookingContract(session.shop,id,f);return {success:"Provider signature saved. The customer can reopen their private link to view the signed copy and pay any amount due."};}
     if (op === "calendar_retry") {await retryGoogle(session.shop,id);return {success:"Google Calendar sync checked."};}
     if (op === "portal") {
@@ -119,7 +119,9 @@ export async function action({ request, params }: ActionFunctionArgs) {
       };
     }
     await updateBooking(session.shop, id, op, f);
-    return { success: "Booking updated." };
+    return { success: op === "correct_custom_phone"
+      ? "Client phone saved. The private link and hold deadline are unchanged."
+      : "Booking updated." };
   } catch (error) {
     return {
       error:
@@ -171,6 +173,19 @@ export default function BookingEditor() {
         <h2 style={{overflowWrap: "anywhere"}}>{custom.name}</h2>
         <CustomEventSummary event={custom} guests={d.finalGuests || d.guests}
           holdExpiresAt={b.status === "hold" ? d.holdExpiresAt : undefined} />
+        {d.source === "owner" && b.status === "hold" && !b.paidCents && loaded.contract &&
+          !loaded.contract.signature && !d.agreement?.acceptedAt && !d.agreement?.contract?.signature &&
+          !payments.some(p => p.receivedCents || !["void","failed"].includes(p.status)) && (
+          <Form method="post" key={loaded.contract.hash} className="contract-sign-form">
+            <input type="hidden" name="op" value="correct_custom_phone" />
+            <input type="hidden" name="contractHash" value={loaded.contract.hash} />
+            <label>Booking client phone
+              <input name="phone" type="tel" autoComplete="off" required maxLength={40} defaultValue={d.phone || ""} />
+            </label>
+            <p>Updates the unsigned agreement on the same link. No message is sent and the hold deadline stays the same.</p>
+            <button type="submit">Save client phone</button>
+          </Form>
+        )}
         <CustomPriceRevision booking={b} details={d} />
         {["hold", "confirmed"].includes(b.status) && <p>
           {pendingAgreement
