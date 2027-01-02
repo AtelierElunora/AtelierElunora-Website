@@ -159,6 +159,74 @@ test("an expired custom hold cannot take a competing date at signing or payment"
   }
 });
 
+test("manual sales tax stays inside the agreed amount on full and split checkouts", async()=>{
+  const values = {includeSalesTax:"yes", includedTaxRate:"7.75", holdMinutes:4320, date:day(82)};
+  for (const rate of ["", "-7.75", "7.755", "0", "7e2", "100", "Infinity"])
+    await assert.rejects(createCustomBooking(shop,input({...values,includedTaxRate:rate})), /tax/);
+  await assert.rejects(createCustomBooking(shop,input({...values,includeSalesTax:"",includedTaxRate:"7.75"})), /tax/);
+  const money=n=>({presentmentMoney:{amount:(n/100).toFixed(2),currencyCode:"USD"}});
+  const zero=money(0);
+  for(const [offset,plan] of [
+    [82,[["prepayment",48585,3765],["balance",113364,8786]]],
+    [83,[["full",161949,12551]]],
+    [84,[["full",161949,12551]]],
+  ]) {
+    const {booking:b,portalToken:t}=await createCustomBooking(shop,input({...values,date:day(offset)}));
+    const d=details(b);
+    assert.equal(d.customEvent.includedTaxBps,775);
+    assert.equal(d.agreement.contract.document.customEvent.includedTaxBps,775);
+    assert.ok(Date.parse(d.holdExpiresAt)>Date.now()+71*3600000);
+    await assert.rejects(reservePayment(shop,b.id,"full"),/Sign/);
+    await signBookingContract(shop,b.id,signature(b),t);
+    let paid=0;
+    for (const [kind,net,tax] of plan) {
+      let draft;
+      const gross=net+tax;
+      const admin={graphql:async(q,{variables:{input}})=>{
+        assert.match(q,/draftOrderCreate/);
+        assert.equal(input.lineItems.length,2);
+        assert.deepEqual(input.lineItems.map(x=>x.originalUnitPriceWithCurrency.amount),
+          [net,tax].map(n=>(n/100).toFixed(2)));
+        for(const item of input.lineItems) {
+          assert.equal(item.taxable,false);
+          assert.equal(item.requiresShipping,false);
+        }
+        assert.match(input.lineItems[1].title,/7\.75%/);
+        const nodes=input.lineItems.map(x=>({...x,variant:null,appliedDiscount:null,
+          originalUnitPriceSet:{presentmentMoney:x.originalUnitPriceWithCurrency}}));
+        draft={id:"gid://shopify/DraftOrder/"+randomUUID(),invoiceUrl:"https://example.invalid/preview",
+          customAttributes:input.customAttributes,totalDiscountsSet:zero,totalTaxSet:zero,totalShippingPriceSet:zero,
+          totalPriceSet:money(gross+(offset===84?1:0)), lineItems:{pageInfo:{hasNextPage:false},nodes}};
+        return Response.json({data:{draftOrderCreate:{draftOrder:draft,userErrors:[]}}});
+      }};
+      if(offset===84) {
+        await assert.rejects(invoice(admin,shop,b.id,kind));
+        const review=await db.bookingPayment.findFirstOrThrow({where:{bookingId:b.id,kind}});
+        assert.equal(review.status,"review");
+        assert.equal(review.invoiceUrl,null);
+        continue;
+      }
+      assert.equal(await invoice(admin,shop,b.id,kind),draft.invoiceUrl);
+      const payment=await db.bookingPayment.findFirstOrThrow({where:{bookingId:b.id,kind}});
+      assert.equal(payment.amountCents,gross);
+      assert.equal(payment.expectedGrandTotalCents,gross);
+      assert.equal(details(await saved(b.id)).manualTaxPayments[payment.id].taxCents,tax);
+      const order={...draft,id:"gid://shopify/Order/"+randomUUID(),updatedAt:new Date().toISOString(),
+        taxesIncluded:false,currentTotalTaxSet:zero,totalReceivedSet:money(gross),totalRefundedSet:zero,
+        shippingLines:{nodes:[],pageInfo:{hasNextPage:false}}};
+      for(const l of order.lineItems.nodes) l.discountAllocations=[];
+      await refreshPayment({graphql:async q=>Response.json({data:q.includes("draftOrder(id:")
+        ? {draftOrder:{order:{id:order.id}}}:{order}})},shop,payment.id);
+      paid+=gross;
+      const updated=await saved(b.id);
+      assert.equal(updated.paidCents,paid);
+      assert.equal(updated.status,"confirmed");
+      assert.equal(details(updated).agreement.contract.hash,d.agreement.contract.hash);
+    }
+    assert.equal(paid,offset===84?0:174500);
+  }
+});
+
 test("full agreement allows only a missing address, freezes reviewed terms, requires owner countersignature",async()=>{
   await db.bookingSettings.update({where:{shop},data:{configJson:JSON.stringify({eventAgreement:profile})}});
   const fields = {date:day(22),balanceDueDate:day(15),agreementMode:"full",contract_specialTerms:"Agreed travel included."};

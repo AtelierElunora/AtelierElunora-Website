@@ -1,6 +1,7 @@
 import { keepsakeLineTotal, keepsakeSavings, type BulkPricing, type KeepsakeBundleDiscount } from "./wedding-keepsakes";
 import { designDescription, type SaveDateSummary } from "./save-date-design";
 import type {ContractEvent, ServiceAgreement} from "./event-agreement";
+import { includedTaxCents, taxRateLabel } from "./included-tax";
 export const SIGNATURE_CONSENT = "I have reviewed this contract, agree to its terms, and intend my typed name to be my electronic signature. I can print or save a copy.";
 export type ContractDocument = {
   customEvent?: ContractEvent;
@@ -27,6 +28,16 @@ export function contractReadyForPayment(c:BookingContract|null|undefined){
 export const contractMoney = (cents: number, currency: string) =>
   new Intl.NumberFormat("en-US", {style:"currency",currency}).format(cents / 100);
 export function contractPaymentNote(d: ContractDocument, print = false) {
+  if (d.customEvent?.includedTaxBps != null) {
+    if (d.customEvent.adjustmentPaidCents) {
+      return d.balanceCents
+        ? "Sales tax is included. Pay only the remaining balance at Shopify checkout. No additional retainer is due."
+        : "Paid in full, including sales tax. No additional payment is due for this revision.";
+    }
+    return d.prepaymentPercent === 100
+      ? "Full payment, including sales tax, is due at Shopify checkout."
+      : "Sales tax is included. You may pay the retainer shown above or the full booking amount at Shopify checkout.";
+  }
   if (d.customEvent?.adjustmentPaidCents) {
     return d.balanceCents
       ? "No additional retainer is due. Pay only the remaining balance plus any applicable tax at Shopify checkout."
@@ -62,6 +73,17 @@ export function contractRows(d: ContractDocument): [string,string][] {
     if (event.priceTerms) termsRows.push(["Agreed pricing and guest-count terms", event.priceTerms]);
     if (event.specialTerms) termsRows.push(["Special terms", event.specialTerms]);
   }
+  const totalRows: [string,string][] = [];
+  if (event?.includedTaxBps != null) {
+    const tax = includedTaxCents(d.totalCents, event.includedTaxBps);
+    totalRows.push(
+      ["Service subtotal", money(d.totalCents - tax)],
+      ["Sales tax included ("+taxRateLabel(event.includedTaxBps)+")", money(tax)],
+      ["Booking total including sales tax", money(d.totalCents)],
+    );
+  } else {
+    totalRows.push([d.keepsakes ? "Wedding service total" : "Booking total",money(d.totalCents)]);
+  }
   const paymentRows: [string,string][] = [];
   if (event?.adjustmentPaidCents) {
     paymentRows.push(["Payments already credited", money(event.adjustmentPaidCents)], ["Remaining balance", money(d.balanceCents)]);
@@ -83,7 +105,7 @@ export function contractRows(d: ContractDocument): [string,string][] {
     ["Guest count",d.guests?String(d.guests):"To be confirmed"],["Collection",d.collection],
     ...termsRows,
     ...d.extras.map(e => [e.name + " × " + e.quantity,money(e.unitCents * e.quantity)] as [string,string]),
-    [d.keepsakes ? "Wedding service total" : "Booking total",money(d.totalCents)],
+    ...totalRows,
     ...paymentRows,
     ...(d.keepsakes ? keepsakeContractRows(d) : []),
   ];

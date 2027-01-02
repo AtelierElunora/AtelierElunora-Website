@@ -5,6 +5,7 @@ import { saveDateArtworkAttributes } from "./save-date-artwork.server";
 import type { KeepsakeItem } from "./wedding-keepsakes";
 import { validateWeddingKeepsakes } from "./wedding-keepsakes.server";
 import { mixedCheckoutCredit, validateMixedLines } from "./mixed-checkout.mjs";
+import { manualTaxSplit, manualTaxLines, verifyManualTaxDraft, manualTaxCredit } from "./manual-tax-payment.server";
 import db from "./db.server";
 import { checkoutCredit } from "./checkout-credit.mjs";
 import { details, locked, reservePayment } from "./booking.server";
@@ -16,10 +17,25 @@ type Admin = {
     options?: { variables: Record<string, unknown> },
   ) => Promise<Response>;
 };
-const create = `mutation ElunoraCreateInvoice($input: DraftOrderInput!) { draftOrderCreate(input:$input) { draftOrder { id invoiceUrl totalDiscountsSet { presentmentMoney { amount currencyCode } } lineItems(first:6) { pageInfo { hasNextPage } nodes { quantity requiresShipping variant { id } appliedDiscount { amountSet { presentmentMoney { amount currencyCode } } } customAttributes { key value } originalUnitPriceSet { presentmentMoney { amount currencyCode } } } } totalPriceSet { presentmentMoney { amount currencyCode } } } userErrors { field message } } }`;
+const draftFields = `
+  id invoiceUrl customAttributes { key value } order { id }
+  totalDiscountsSet { presentmentMoney { amount currencyCode } }
+  totalShippingPriceSet { presentmentMoney { amount currencyCode } }
+  totalTaxSet { presentmentMoney { amount currencyCode } }
+  totalPriceSet { presentmentMoney { amount currencyCode } }
+  lineItems(first:6) { pageInfo { hasNextPage } nodes {
+    title taxable quantity requiresShipping variant { id }
+    appliedDiscount { amountSet { presentmentMoney { amount currencyCode } } }
+    customAttributes { key value } originalUnitPriceSet { presentmentMoney { amount currencyCode } }
+  } }
+`;
+const create = `mutation ElunoraCreateInvoice($input: DraftOrderInput!) { draftOrderCreate(input:$input) {
+  draftOrder { ${draftFields} } userErrors { field message }
+} }`;
+const recheck = `query ElunoraRecheckInvoice($id: ID!) { draftOrder(id:$id) { ${draftFields} } }`;
 export const paymentSnapshotQuery = `query ElunoraVerifyPayment($id: ID!) { order(id:$id) {
   id updatedAt taxesIncluded customAttributes { key value }
-  lineItems(first:6) { pageInfo { hasNextPage } nodes { id quantity requiresShipping variant { id } discountAllocations { allocatedAmountSet { presentmentMoney { amount currencyCode } } } customAttributes { key value } originalUnitPriceSet { presentmentMoney { amount currencyCode } } } }
+  lineItems(first:6) { pageInfo { hasNextPage } nodes { id title taxable quantity requiresShipping variant { id } discountAllocations { allocatedAmountSet { presentmentMoney { amount currencyCode } } } customAttributes { key value } originalUnitPriceSet { presentmentMoney { amount currencyCode } } } }
   shippingLines(first:10) { pageInfo { hasNextPage } nodes { originalPriceSet { presentmentMoney { amount currencyCode } } } }
   refunds(first:20) { totalRefundedSet { presentmentMoney { amount currencyCode } }
     orderAdjustments(first:1) { pageInfo { hasNextPage } nodes { id } }
@@ -53,13 +69,27 @@ export async function invoice(
   kind: string,
 ) {
   const p = await reservePayment(shop, id, kind);
-  if (p.invoiceUrl) return p.invoiceUrl;
   const b = await db.weddingBooking.findFirstOrThrow({ where: { id, shop } });
   const bookingDetails=details(b);
   const plan=bookingDetails.keepsakePayments?.[p.id];
   const paymentLabel = kind === "prepayment" ? "reservation retainer" : kind === "balance" ? "remaining balance" : "full payment";
   let attempted=false;
   try {
+    const split = manualTaxSplit(bookingDetails, p);
+    if (split && (p.orderId || (p.status === "ready" && !p.invoiceUrl)))
+      throw Error("Refresh your Shopify payment status before continuing.");
+    if (p.invoiceUrl) {
+      if (!split) return p.invoiceUrl;
+      if (!p.draftOrderId) throw Error("Missing Shopify invoice. Contact the booking studio.");
+      const { draftOrder } = await graphql(admin, recheck, { id: p.draftOrderId });
+      verifyManualTaxDraft(p, split, draftOrder);
+      if (draftOrder.id !== p.draftOrderId || draftOrder.order || !draftOrder.invoiceUrl)
+        throw Error("Refresh your Shopify payment status before continuing.");
+      return draftOrder.invoiceUrl as string;
+    }
+    const title = bookingDetails.customEvent
+      ? `Atelier Elunora · ${bookingDetails.customEvent.type} · ${b.weddingDate} · ${paymentLabel}`
+      : `Atelier Elunora ${kind} · wedding ${b.weddingDate}`;
     if(plan) await validateWeddingKeepsakes(shop,plan.items);
     attempted=true;
     const result = await graphql(admin, create, {
@@ -72,12 +102,10 @@ export async function invoice(
           { key: "elunora_booking_id", value: id },
           { key: "elunora_payment_id", value: p.id },
         ],
-        tags: ["elunora-booking", `elunora-pay-${p.id}`],
-        lineItems: [
+        tags: ["elunora-booking", `elunora-pay-${p.id}`, ...(split ? ["elunora-manual-sales-tax"] : [])],
+        lineItems: split ? manualTaxLines(p, split, title) : [
           {
-            title: bookingDetails.customEvent
-              ? `Atelier Elunora · ${bookingDetails.customEvent.type} · ${b.weddingDate} · ${paymentLabel}`
-              : `Atelier Elunora ${kind} · wedding ${b.weddingDate}`,
+            title,
             quantity: 1,
             requiresShipping: false,
             taxable: bookingDetails.taxable !== false,
@@ -109,6 +137,10 @@ export async function invoice(
     const order = result.draftOrderCreate.draftOrder;
     // Persist identity even when Shopify returns an unexpected line snapshot.
     await db.bookingPayment.update({where:{id:p.id},data:{draftOrderId:order.id}});
+    if (split) {
+      verifyManualTaxDraft(p, split, order);
+      if (order.order || !order.invoiceUrl) throw Error("The invoice needs owner review.");
+    }
     if(plan) {
       const checked=validateMixedLines(plan,p.amountCents,p.currency,order.lineItems,p.id);
       if(moneyToCents(order.totalDiscountsSet?.presentmentMoney,p.currency)!==checked.discountCents)throw Error("Shopify changed the agreed prices. This invoice requires owner review.");
@@ -202,7 +234,12 @@ export async function recordPayment(
     )
       return;
     const plan=d.keepsakePayments?.[p.id];
-    const allocation = plan ? mixedCheckoutCredit(p.amountCents,p.currency,order,plan,p.id) : {...checkoutCredit(p.amountCents, p.currency, order),keepsakeCreditCents:0,shippingCents:0};
+    const split = manualTaxSplit(d, p);
+    const allocation = split
+      ? manualTaxCredit(p, split, order)
+      : plan
+        ? mixedCheckoutCredit(p.amountCents,p.currency,order,plan,p.id)
+        : {...checkoutCredit(p.amountCents, p.currency, order),keepsakeCreditCents:0,shippingCents:0};
     const payments = await tx.bookingPayment.findMany({
       where: {
         shop,
@@ -379,25 +416,7 @@ export async function recoverInvoice(
     `
       query ElunoraRecoverInvoice($query: String!) {
         draftOrders(first: 2, query: $query) {
-          nodes {
-            id
-            invoiceUrl
-            totalDiscountsSet { presentmentMoney { amount currencyCode } }
-            lineItems(first:6) { pageInfo { hasNextPage } nodes { quantity requiresShipping variant { id } appliedDiscount { amountSet { presentmentMoney { amount currencyCode } } } customAttributes { key value } originalUnitPriceSet { presentmentMoney { amount currencyCode } } } }
-            customAttributes {
-              key
-              value
-            }
-            totalPriceSet {
-              presentmentMoney {
-                amount
-                currencyCode
-              }
-            }
-            order {
-              id
-            }
-          }
+          nodes { ${draftFields} }
         }
       }
     `,
@@ -420,7 +439,14 @@ export async function recoverInvoice(
   )
     throw Error("Invoice linkage does not match.");
   const booking=await db.weddingBooking.findFirstOrThrow({where:{id,shop}});
-  const plan=details(booking).keepsakePayments?.[p.id];
+  const d = details(booking);
+  const split = manualTaxSplit(d, p);
+  if (split) {
+    verifyManualTaxDraft(p, split, draft);
+    if ((p.draftOrderId && p.draftOrderId !== draft.id) || (!draft.order && !draft.invoiceUrl))
+      throw Error("Recovered invoice needs owner review.");
+  }
+  const plan=d.keepsakePayments?.[p.id];
   if(plan){
     const checked=validateMixedLines(plan,p.amountCents,p.currency,draft.lineItems,p.id);
     if(moneyToCents(draft.totalDiscountsSet?.presentmentMoney,p.currency)!==checked.discountCents)throw Error("Recovered invoice prices require owner review.");
@@ -433,7 +459,7 @@ export async function recoverInvoice(
       draftOrderId: draft.id,
       orderId: draft.order?.id || null,
       expectedGrandTotalCents: total,
-      invoiceUrl: total >= expectedSubtotal ? draft.invoiceUrl : null,
+      invoiceUrl: total >= expectedSubtotal && !(split && draft.order) ? draft.invoiceUrl : null,
       status: total >= expectedSubtotal ? "ready" : "review",
     },
   });
